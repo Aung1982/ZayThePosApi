@@ -1,0 +1,16 @@
+# EXAMPLE ONLY - merge into /etc/zaythe/tharposapi.env via sudoedit.
+# Do not overwrite the existing SQL password. No actual secrets are included.
+# Keep server bindings: ASPNETCORE_ENVIRONMENT=Production; 127.0.0.1:5002
+LegacyApi__EnablePrivateTesting=false
+LegacyApi__EnablePublicSessions=true
+LegacyApi__EnablePrivateSwagger=true
+# Existing TestAccessKey is not used in public mode. Remove that setting after validation.
+ControlRegistry__ExpectedHostApi=https://tharapi.zaythe.shop/api
+# Replace private password placeholder, set host per actual Control DB location.
+# SQL server and Control DB currently coexist on the planned first server; verify before using localhost.
+ControlRegistry__ConnectionString="Server=tcp:127.0.0.1,1433;Database=DBRegExPOS;User ID=TharPosRegistryReader;Password=<SET_PRIVATELY>;Encrypt=True;TrustServerCertificate=True;Connect Timeout=10;Persist Security Info=False;"
+# Optional pilot restriction. Leave both blank only when intentionally allowing all registered active accounts on this server.
+PublicSessions__PilotRegKey=mPosReg1033
+PublicSessions__PilotUserId=11051
+# First validate that this registration is an isolated pilot and that HostApi is assigned to the new route.
+# Keep existing AppSettings__SrvDbPwd and other SQL customer credentials.

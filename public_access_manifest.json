@@ -1,0 +1,102 @@
+[
+  {
+    "controller": "Global",
+    "action": "getAppSetting",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Global",
+    "action": "getAppSettingV6",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Global",
+    "action": "getAppSettingV72",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Global",
+    "action": "getAppSettingPro",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Global",
+    "action": "loadNitification",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Global",
+    "action": "get_AboutTitle",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Global",
+    "action": "get_AboutTitleOut",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getStore",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getServices",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getCatg",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getCurrency",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getUnit",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getUnit_v58",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getCounter",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getPump",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "SpleshData",
+    "action": "getSPName",
+    "type": "LegacyRead"
+  },
+  {
+    "controller": "Setting",
+    "action": "GetLoadExpTitle",
+    "type": "JsonRead"
+  },
+  {
+    "controller": "Setting",
+    "action": "GetLogTitle",
+    "type": "JsonRead"
+  },
+  {
+    "controller": "Updated",
+    "action": "get_AboutTitle",
+    "type": "JsonRead"
+  },
+  {
+    "controller": "Updated",
+    "action": "get_AboutTitleOut",
+    "type": "JsonRead"
+  }
+]

@@ -1,0 +1,20 @@
+Static checks: PASS
+Original action declarations unchanged: 254
+Original route/method/NonAction attributes unchanged: 378
+All controller connection allocations are scoped; no active SQL host/password hardcodes or Windows shell export found.
+JSON and project/publish XML parse OK; no credentials in configuration.
+Controller, actions, configured DB paths, legacy connection paths
+GlobalController.cs,14,0,13
+InOutController.cs,19,19,0
+PurchaseController.cs,27,27,0
+ReportController.cs,1,1,0
+ReturnController.cs,30,30,0
+RptDataController.cs,46,0,43
+SaleController.cs,21,21,0
+SettingController.cs,24,24,0
+ShopController.cs,19,19,0
+SpleshDataController.cs,29,0,29
+UpdatedController.cs,24,24,0
+Controller config paths: 165 legacy paths: 85
+NOTE: count excludes 2 export actions now delegated to LegacyReportExport.
+NOT TESTED: SDK restore/build, runtime Swagger, live DB, POS regression, export parser compatibility.

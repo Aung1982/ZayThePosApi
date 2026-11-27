@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(PosTargetFramework)' == ''">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(PosTargetFramework)' != ''">$(PosTargetFramework)</TargetFramework>
+    <UserSecretsId>ZayThePosApi-Development-7c9e91c3</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+  </ItemGroup>
+</Project>

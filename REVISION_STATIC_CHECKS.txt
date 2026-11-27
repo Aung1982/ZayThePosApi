@@ -1,0 +1,36 @@
+Input: ZayThePosApi_NET8_VS2022(1).zip
+All 11 existing business controllers byte-for-byte unchanged (SHA256):
+ae52f1c597daa1c57c3ed815b529b5809b4ebc8aa6cc362e32616515b9bb86e3  ExMPosApi/Controllers/GlobalController.cs
+789a74a8bbdc6642827e69a5b1a39d66a7b5c44bd3892e404c5eb42d8a68a9bf  ExMPosApi/Controllers/InOutController.cs
+e840c107542bab1a711e087ed992312d1873c96f745d5ebdea5650e40bd4a428  ExMPosApi/Controllers/PurchaseController.cs
+284facc1ca2e940af1499b3d85a0d50efb53f630f22677a35a81300c317f73e3  ExMPosApi/Controllers/ReportController.cs
+3fbc1067e0bb182685785ac6c8625f28a0adac034bc4058a5e6671697fe22166  ExMPosApi/Controllers/ReturnController.cs
+f91e137617ed8b69f43b2567180bf09299ff5e30d7d9ba1f0ba512f158ad560a  ExMPosApi/Controllers/RptDataController.cs
+96144a99666cb81b564e9936f573055a86d3f66c27fcd3e0d9be6f03e5237f6d  ExMPosApi/Controllers/SaleController.cs
+4502a628ddb7f216e7cf1fb830a1004ed9988188219472ad0a45b0b3497b2b50  ExMPosApi/Controllers/SettingController.cs
+3e29749f6ac8827dfdba554da2e4012f017116e856779c70ddee137ac78f4a1c  ExMPosApi/Controllers/ShopController.cs
+e1a78c5f8fc397f09ff4b20a8d8483d1e37eac47dff6c4d6f3512e6fa48fbb05  ExMPosApi/Controllers/SpleshDataController.cs
+d15389b7f84f62b44ae85b168980fae81c08862f8ebe7d36c9f1f455d0a58e6e  ExMPosApi/Controllers/UpdatedController.cs
+
+Changed project files:
+ExMPosApi/ApiSessionMiddleware.cs
+ExMPosApi/Controllers/AuthController.cs
+ExMPosApi/Program.cs
+ExMPosApi/ZayThePosApi.csproj
+ExMPosApi/appsettings.json
+
+New project files:
+ExMPosApi/ControlRegistry.cs
+ExMPosApi/PosApiAccess.cs
+ExMPosApi/PosSessionPolicy.cs
+ExMPosApi/PosTenantFilter.cs
+
+Static explicit-route action scan: 255
+ALLOW - login (no key): 1
+ALLOW - session: 3
+ALLOW - session + tenant: 20
+BLOCK - pending review: 231
+Manifest entries found with expected signatures: 20
+JSON field inventory is a source scan, not a Swagger export. SQL-like names are review candidates, not an exhaustive risk audit.
+No .NET SDK/compiler available in this environment; actual restore/build/runtime tests not performed.
+All JSON/XML configurations parse successfully. Shared GlobalClass, ApiSessionManager, RequirePosTenantAttribute and FileContentService match current input bytes. Existing business routes and parameters unchanged.

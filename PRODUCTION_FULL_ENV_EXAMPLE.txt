@@ -1,0 +1,8 @@
+# MERGE with existing environment file, do not overwrite existing secrets.
+LegacyApi__EnablePrivateTesting=false
+LegacyApi__EnablePublicSessions=true
+LegacyApi__EnableAllBusinessApis=true
+TenantSql__Databases__Ex_mPOS2021116_185158__RegKey=mPosReg1033
+TenantSql__Databases__Ex_mPOS2021116_185158__User=TharPosTenant_1033
+TenantSql__Databases__Ex_mPOS2021116_185158__Password="<SET_PRIVATE_PASSWORD>"
+# Keep existing AppSettings and ControlRegistry settings, verify routing before login.

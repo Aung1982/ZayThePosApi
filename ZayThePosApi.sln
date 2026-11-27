@@ -1,0 +1,24 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37111.16 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZayThePosApi", "ExMPosApi\ZayThePosApi.csproj", "{9E7E5D67-2BA1-4095-81CE-3009F6939777}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9E7E5D67-2BA1-4095-81CE-3009F6939777}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9E7E5D67-2BA1-4095-81CE-3009F6939777}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9E7E5D67-2BA1-4095-81CE-3009F6939777}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9E7E5D67-2BA1-4095-81CE-3009F6939777}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {CAD54FF1-A2B5-4574-848C-6941D2B219B6}
+	EndGlobalSection
+EndGlobal
