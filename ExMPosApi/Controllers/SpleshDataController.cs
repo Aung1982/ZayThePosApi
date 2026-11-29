@@ -81,6 +81,20 @@ namespace ExMPosApi.Controllers
             da = new SqlDataAdapter(qry, conn_hr);
             da.Fill(ds, "E");
             return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
+            /*
+             *             Dim str_new As String = "SELECT  
+                S.AID, S.Barcode, S.StockName, S.Catg, S.Qty, S.Reorder, S.UName, S.Store,
+                S.PackSize, S.CrStd,
+                S.SPrice1, S.SPrice2, S.SPrice3, S.SPrice4,
+                ISNULL(S.D1, 0) AS D1, ISNULL(S.D2, 0) AS D2, ISNULL(S.D3, 0) AS D3, ISNULL(S.D4, 0) AS D4,
+                S.FSPrice1, S.FSPrice2, S.FSPrice3, S.FSPrice4,
+                S.PkSale1, S.PkSale2, S.PkSale3, S.PkSale4,
+                S.FPkSale1, S.FPkSale2, S.FPkSale3, S.FPkSale4,
+                0 AS Price,0 AS FPrice,S.DSP1, S.DSP2, S.DSP3, S.DSP4,
+                ISNULL(S.PkUName, '') AS PkUName
+            FROM TblStock AS S  WHERE S.rKey = '" + rkey + "'
+              AND S.Store = N'" & st & "';"
+             */
         }
         //
         [Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{qy}")]

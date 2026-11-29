@@ -532,8 +532,48 @@ namespace ExMPosApi.Controllers
                             std = 1
                         });
                     }
-                    //==============
-           
+                    //==============           
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1
+                });
+            }
+        }
+
+
+        [HttpPost("[action]/{db}")]
+        public IActionResult DeleteCallSaveDraft_2(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+
+                string VrNo = data.GetProperty("VrNo").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+
+                string M_ = "DELETE From TblPSaveDraft Where VrNo = N'" + VrNo + "' and rKey = '" + RegKey + "';";
+                if (GlobalClass.ExecuteNonQuery(M_ , con))
+                {
+                    return Ok(new
+                    {
+                        message = "Complete",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = "Fail",
+                        std = 1
+                    });
+                }
+                //==============           
             }
             catch (Exception ex)
             {

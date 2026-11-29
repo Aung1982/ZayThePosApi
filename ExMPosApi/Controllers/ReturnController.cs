@@ -1,3 +1,4 @@
+using Azure.Core;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -48,7 +49,7 @@ namespace ExMPosApi.Controllers
                 string conStr = GlobalClass.GetSqlConnectionString(db);
                 using SqlConnection con = new SqlConnection(conStr);
                 //=============================      
-                string M_ = "";
+                //string M_ = "";
                 string RegKey = data.GetProperty("RegKey").GetString();
                 string Barcode = data.GetProperty("Barcode").GetString();
                 bool alStore = data.GetProperty("alStore").GetBoolean();
@@ -93,7 +94,7 @@ namespace ExMPosApi.Controllers
                            "',FPkSale3 = '" + fpk3 + "',FPkSale4 = '" + fpk4 + "' WHERE UPPER(Barcode) = UPPER('" + Barcode + "')" + Slite + ";";
     //    If Intr_Condi = True Then Str = Str & SqLiteUpdateStock(Str_Sqlite, "TblStockUpd") 
     // Log ထည့်ရန်
-                bool CompleteStd = (GlobalClass.ExecuteNonQuery(M_, con));
+                bool CompleteStd = (GlobalClass.ExecuteNonQuery(Str, con));
                 if (CompleteStd)
                 {
                     return Ok(new
@@ -108,7 +109,7 @@ namespace ExMPosApi.Controllers
                     return Ok(new
                     {
                         std = 1,
-                        Update = "Delete fail!",
+                        Update = "Update fail!",
                         sqlite=""
                     });
                 }
@@ -407,7 +408,7 @@ namespace ExMPosApi.Controllers
                     exq_l = exq_l + "Update TblStock Set Qty ='" + eQty + "' Where UPPER(Barcode) = UPPER('" + Barcode + "') and UPPER(Store) = UPPER('" + Store + "');";
                 }
                 // Log ထည့်ရန်
-                bool CompleteStd = (GlobalClass.ExecuteNonQuery(exq_c, con));
+                bool CompleteStd = (GlobalClass.ExecuteNonQuery(exq_c + ins_ajd, con));
                 if (CompleteStd)
                 {
                     return Ok(new
@@ -1070,13 +1071,109 @@ namespace ExMPosApi.Controllers
                 using SqlConnection con = new SqlConnection(conStr);
 
                 string RegKey = data.GetProperty("RegKey").GetString();
-                string v1 = data.GetProperty("v1").GetString();
-                return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(v1, con)));
+                //string v1 = data.GetProperty("v1").GetString();
+                string FindType = data.GetProperty("FindType").GetString();
+                //string Sq_Tran = data.GetProperty("Sq_Tran").GetString();
+                string Store = data.GetProperty("Store").GetString();
+                string txtSDate = data.GetProperty("StartDate").GetString();
+                string txtEDate = data.GetProperty("EndDate").GetString();
+
+                string FilterType = data.GetProperty("FilterType").GetString();
+                string FilterValue = data.GetProperty("FilterValue").GetString();
+                string StoreFrom = data.GetProperty("StoreFrom").GetString();
+                string StoreTo = data.GetProperty("StoreTo").GetString();
+
+                string Sq = "";
+                if (Store != "") Sq = " and Store = N'" + Store + "'";
+                //အရောင်းပြန်ဝင် = 0
+                //အဝယ်ပြန်ပို့ = 1
+                //အပြောင်းအရွှေ့ = 2
+                //အပျက်စာရင်း = 3
+                //ဆိုင်သုံးစာရင်း = 4
+                //API မှာ 
+                string Sq_Tran = "";
+                switch (FilterType)
+                {
+                    case "all":
+                        break;
+
+                    case "barcode":
+                        Sq_Tran = " AND Barcode = N'" + FilterValue + "'";
+                        break;
+
+                    case "name":
+                        Sq_Tran = " AND StockName = N'" + FilterValue + "'";
+                        break;
+
+                    case "category":
+                        Sq_Tran = " AND Catg =  N'" + FilterValue + "'";
+                        break;
+
+                    case "store":
+                        Sq_Tran = " AND Store =  N'" + FilterValue + "'";
+                        break;
+
+                    case "from_store" or "to_store":
+              //      case "to_store":
+
+                        if (!string.IsNullOrWhiteSpace(StoreFrom))
+                            Sq_Tran += " AND FrmStore = N'" + StoreFrom + "'";
+
+                        if (!string.IsNullOrWhiteSpace(StoreTo))
+                            Sq_Tran += " AND ToStore = N'" + StoreTo + "'";
+                        break;
+
+                    default:
+                        return BadRequest("Invalid FilterType");
+                }
+
+                string qry = "";
+                switch (FindType)
+                {
+                    case "0":
+                        {
+                            qry = $@" SELECT   ISNULL((SELECT TOP (1) D1.CName FROM TblCProfile AS D1 WHERE D1.AID = S.CID AND D1.rKey = '{RegKey}'), '') AS SC_Name,
+                                    Catg, UName, RQtyRcd, RDateRcd, Barcode,0 AS U_Std, 0 AS PPrice, AID,ROW_NUMBER() OVER (ORDER BY S.AID ASC) AS [Row],
+                                    StockName, Store, RDate, VNo, RQty AS Qt,RQty * (Price - ISNULL(Discount, 0)) AS Total, ISNULL(Remark, '') AS Rmk
+                                    FROM TblSale AS S WHERE RQty > 0    {Sq_Tran} {Sq}    AND S.rKey = '{RegKey}'    AND RDate BETWEEN '{txtSDate}' AND '{txtEDate}' ORDER BY S.AID";
+                       //     Dgv_Rpt.Columns[9].HeaderText = $"ကျသင့်ငွေ ({Std_Currency})";
+                            break;
+                        }
+
+                    case "1":
+                        {
+                            qry = $@"SELECT  ISNULL((SELECT TOP (1) D1.SName  FROM TblSProfile AS D1   WHERE D1.AID = S.SID AND D1.rKey = '{RegKey}'), '') AS SC_Name,
+                                    Catg, UName, RQtyRcd, RDateRcd, Barcode,0 AS U_Std, 0 AS PPrice, AID,RQty * Price AS Total,RQty * FPrice AS TotalF,
+                                    ROW_NUMBER() OVER (ORDER BY S.AID ASC) AS [Row],StockName, Store, RDate, VNo, RQty AS Qt,ISNULL(rRemark, '') AS Rmk
+                                    FROM TblPurchase AS S WHERE RQty > 0    {Sq_Tran} {Sq}   AND S.rKey = '{RegKey}'   AND RDate BETWEEN '{txtSDate}' AND '{txtEDate}' ORDER BY S.AID";
+                            break;
+                        }
+                    case "2":
+                        {
+                            qry = $@"SELECT ROW_NUMBER() OVER (ORDER BY AID ASC) AS [Row], IDate AS RDate, '' AS VNo, Barcode, StockName, Catg,UName AS Store, Qty AS Qt,
+                                    FrmStore AS SC_Name, ToStore AS RDateRcd, Remark AS RQtyRcd,Qty * ISNULL(PPrice, 0) AS Total,0 AS TotalF, 0 AS U_Std, 0 AS PPrice, AID
+                                    FROM TblStockTranfer WHERE rKey = '{RegKey}'  {Sq_Tran}  AND IDate BETWEEN '{txtSDate}' AND '{txtEDate}' ORDER BY AID";
+                            break;
+                        }
+
+                    case "3" or "4":
+                        int uStd = FindType == "3" ? 2 : 1;
+                        qry = $@"SELECT  ROW_NUMBER() OVER (ORDER BY AID ASC) AS [Row],  IDate AS RDate, '' AS VNo, Barcode, StockName, Catg, Qty AS Qt,
+                                    Store, Qty * SPrice AS Total, UName AS SC_Name, Remark AS RQtyRcd,0 AS TotalF, U_Std, PPrice, AID FROM TblUsgDmg
+                                    WHERE U_Std = {uStd}   AND rKey = '{RegKey}'   {Sq_Tran} {Sq}   AND IDate BETWEEN '{txtSDate}' AND '{txtEDate}' ORDER BY AID";
+                        break;
+                }
+                if (qry != ""){
+                    return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));
+                      }
+                            else
+                                {
+                                    return Ok("[]");
+                                }                 
                }
             catch
             { 
                     return Ok("[]");
-
             }
         }
 

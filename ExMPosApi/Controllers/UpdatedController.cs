@@ -1093,14 +1093,8 @@ namespace ExMPosApi.Controllers
         [HttpPost("[action]/{db}")]
         public IActionResult getStock(string db, [FromBody] JsonElement data)
         {
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
-            //SqlDataAdapter da;
-            //DataSet ds = new DataSet();
             string rkey = data.GetProperty("rkey").GetString();
             string qy = data.GetProperty("qy").GetString();
-
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
 
@@ -1112,14 +1106,9 @@ namespace ExMPosApi.Controllers
             QQ = QQ + "FPkSale1,FPkSale2,FPkSale3,FPkSale4,";
             QQ = QQ + "0 As Price,";
             QQ = QQ + "0 As FPrice,";
-            //QQ = QQ + "ISNULL((Select Top(1) D.Price from TblPurchase As D where D.Barcode = S.Barcode and rKey = '" + rkey + "' Order By AID DESC),0) As Price,";
-            //QQ = QQ + "ISNULL((Select Top(1) D.FPrice from TblPurchase As D where D.Barcode = S.Barcode and rKey = '" + rkey + "'  Order By AID DESC),0) As FPrice,";
-            QQ = QQ + "DSP1,DSP2,DSP3,DSP4";
+               QQ = QQ + "DSP1,DSP2,DSP3,DSP4";
             string qry = "Select  " + QQ + " From TblStock As S " + qy;
-            //da = new SqlDataAdapter(qry, conn_hr);
-            //da.Fill(ds, "E");
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
 
         //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{Catg}/{Store}/{RegAcNo}/{Amount}")]

@@ -315,12 +315,35 @@ namespace ExMPosApi.Controllers
                 string sDate = data.GetProperty("sDate").GetString();
                 string eDate = data.GetProperty("eDate").GetString();
                 string SName = data.GetProperty("SName").GetString();
-                string OthQry = data.GetProperty("OthQry").GetString(); //and  (OutAmt <> 0  or OutAmtC <> 0)  InOutType = 5 ဒါမျိုးတွေထည့်ရန်
+                string OQry = data.GetProperty("OthQry").GetString(); //and  (OutAmt <> 0  or OutAmtC <> 0)  InOutType = 5 ဒါမျိုးတွေထည့်ရန်
                 string said_ = data.GetProperty("said_").GetString();
                 bool isSupplier= data.GetProperty("isSupplier").GetBoolean();
+                string OthQry = "";
+             switch (OQry)
+                {
+                    case "Supplier":
+                        OthQry = "  and  (OutAmt <> 0  or OutAmtC <> 0)" + "  and   S.CAID ='0' and  InOutType = 3";
+                        break;
+
+                    //case "Customer":
+                    //    OthQry = "  and  (OutAmt <> 0  or OutAmtC <> 0)" + "  and S.CAID = '0' and  InOutType = 5";
+                    //    break;
+
+                    case "Refind":
+                        OthQry = " and (InOutType = 5 or InOutType = 3) and (OutAmt <> 0  or OutAmtC <> 0)";
+                        break;
+
+                    case "Paid":
+                        OthQry = " and  InOutType = 3 and (OutAmt <> 0  or OutAmtC <> 0)";
+                        break;
+
+                    case "Expense":
+                        OthQry = " and InOutType = 5 and (OutAmt <> 0  or OutAmtC <> 0)";
+                        break;
+                }
 
                 string sq = " Where rKey = '" + RegKey + "' and IDate Between '" + sDate + "' and '" + eDate + "'";
-       if(Store!="") sq = sq + " and Store = N'" + Store + "'";
+                 if(Store!="") sq = sq + " and Store = N'" + Store + "'";
                 if (SName != "")
                 {
                     if (isSupplier)
@@ -335,7 +358,6 @@ namespace ExMPosApi.Controllers
                 else
                 {
                     if (!string.IsNullOrWhiteSpace(said_) && said_ != "0") sq += " and S.SAID = '" + said_ + "'";
-                   // if (said_ != "" || said_ != "0") sq += " and S.SAID = '" + said_ + "'";
                 }
                 sq += OthQry;
               
