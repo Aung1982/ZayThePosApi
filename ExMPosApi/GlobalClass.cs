@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualBasic;
 using Newtonsoft.Json;
@@ -6,10 +8,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace ExMPosApi
 {
@@ -547,7 +549,9 @@ namespace ExMPosApi
             return t;
         }
 
-        public static async Task<string?> Sp_SpleshData_JsonAsync(string regKey,SqlConnection connection,CancellationToken cancellationToken = default   ){
+     
+        public static async Task<string?> Sp_SpleshData_JsonAsync(string regKey,SqlConnection connection,CancellationToken cancellationToken = default   )
+        {
             if (string.IsNullOrWhiteSpace(regKey))
             {
                 throw new ArgumentException("RegKey မရှိပါ။",nameof(regKey));
@@ -711,6 +715,7 @@ namespace ExMPosApi
                     conn.Close();
             }
         }
+     
         public static string GetStringTo1Val(string query, SqlConnection conn)
         {
             try
@@ -743,6 +748,7 @@ namespace ExMPosApi
                     conn.Close();
             }
         }
+     
         public static string[] GetStringTo2Val(string query, SqlConnection conn)
         {
             string[] rtn = new string[2];
@@ -783,6 +789,7 @@ namespace ExMPosApi
             }
             return rtn;
         }
+   
         public static double[] GetDoubleTo2Val(string query, SqlConnection conn)
         {
             double[] rtn = new double[2];
@@ -820,6 +827,7 @@ namespace ExMPosApi
             }
             return rtn;
         }
+     
         public static string[] GetStringTo3Val(string query, SqlConnection conn)
         {
             string[] rtn = new string[3];
@@ -857,6 +865,7 @@ namespace ExMPosApi
             }
             return rtn;
         }
+  
         public static string[] GetStringTo4Val(string query, SqlConnection conn)
         {
             string[] rtn = new string[4];
@@ -898,6 +907,7 @@ namespace ExMPosApi
 
             return rtn;
         }
+  
         public static DataTable? ExecuteQueryDataTable(SqlCommand cmd)
         {
             try
@@ -923,6 +933,7 @@ namespace ExMPosApi
                     cmd.Connection.Close();
             }
         }
+   
         public static DataTable ExecuteQueryDataTable(SqlCommand cmd, SqlConnection conn)
         {
             try
@@ -948,6 +959,7 @@ namespace ExMPosApi
                     conn.Close();
             }
         }
+   
         public static string ExecuteQueryReturnString(string sqlCommandText, SqlConnection conn)
         {
             try
@@ -976,6 +988,7 @@ namespace ExMPosApi
                     conn.Close();
             }
         }
+ 
         public static int ExecuteQueryReturnInt(string sqlCommandText, SqlConnection conn)
         {
             try
@@ -1002,6 +1015,35 @@ namespace ExMPosApi
                     conn.Close();
             }
         }
+
+        public async static Task<int> ExecuteQueryReturnIntAsync(string sqlCommandText, SqlConnection conn)
+        {
+            try
+            {
+                if (conn.State != ConnectionState.Open)
+                    await conn.OpenAsync();
+                using (SqlCommand cmd = new SqlCommand(sqlCommandText, conn))
+                {
+                    object result = await cmd.ExecuteScalarAsync();
+                    if (result != null && result != DBNull.Value)
+                        return Convert.ToInt32(result);
+                    else
+                        return 0; // No result found
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("ExecuteQueryReturnInt Error: " + ex.Message);
+                return -1; // Indicates error
+            }
+            finally
+            {
+                if (conn.State == ConnectionState.Open)
+                    conn.Close();
+            }
+        }
+
+
         public static double ExecuteQueryReturnDouble(string sqlCommandText, SqlConnection conn)
         {
             try
@@ -1187,11 +1229,13 @@ namespace ExMPosApi
                 return 0;
             }
         }
+     
         public static string ConvertandSplit(string str)
         {
             string n_Str = str.Replace("^", "/");
             return n_Str;
         }
+   
         public static string MMWords(string str)
         {
             string A1 = @"[\u1000-\u1021]\u103A";
@@ -1209,7 +1253,78 @@ namespace ExMPosApi
             return n_Str;
         }
 
-        //===============
+   
+        public static string GetSqliteGroup(string db, string regKey)
+        {
+            return "SQLite:" + db + ":" + regKey;
+        }
 
+        public static async Task SendSqliteCommandAsync(IHubContext<StockHub> hub,string db,string regKey,string senderRegAcNo,            string title,
+            string message)
+        {
+            if (string.IsNullOrWhiteSpace(message) ||
+                string.IsNullOrWhiteSpace(senderRegAcNo))
+                return;
+
+            try
+            {
+                string group = GetSqliteGroup(db, regKey);
+            await hub.Clients.Group(group).SendAsync("SQLiteCommand",senderRegAcNo,title,message);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "SignalR SQLiteCommand Error: " + ex.Message);
+            }
+        }
+        //===============
+        public static string getSendJsonDate(string rKey, string tableName, string operation, object? where = null, object? data = null)
+        {
+            if (string.IsNullOrWhiteSpace(rKey))
+                throw new ArgumentException("rKey is required.", nameof(rKey));
+            if (string.IsNullOrWhiteSpace(tableName))
+                throw new ArgumentException("tableName is required.", nameof(tableName));
+
+            string op = operation?.Trim().ToUpperInvariant() ?? "";
+            if (op is not ("INSERT" or "UPDATE" or "DELETE"))
+                throw new ArgumentException("Use INSERT, UPDATE or DELETE.", nameof(operation));
+
+            var conditions = GetRowCommandFields(where, nameof(where));
+            var values = GetRowCommandFields(data, nameof(data));
+
+            if (op == "INSERT" && conditions.Count != 0)
+                throw new ArgumentException("INSERT requires an empty where object.", nameof(where));
+            if (op != "INSERT" && (conditions.Count < 1 || conditions.Count > 3))
+                throw new ArgumentException("UPDATE and DELETE require 1 to 3 equality conditions.", nameof(where));
+            if (op == "DELETE" && values.Count != 0)
+                throw new ArgumentException("DELETE requires an empty data object.", nameof(data));
+            if (op != "DELETE" && values.Count == 0)
+                throw new ArgumentException("INSERT and UPDATE require at least one data column.", nameof(data));
+
+            return System.Text.Json.JsonSerializer.Serialize(new { rKey, tableName, operation = op, where = conditions, data = values });
+        }
+
+        private static Dictionary<string, JsonElement> GetRowCommandFields(object? fields, string parameter)
+        {
+            var result = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+            if (fields is null) return result;
+
+            var obj = System.Text.Json.JsonSerializer.SerializeToElement(fields);
+            if (obj.ValueKind != JsonValueKind.Object)
+                throw new ArgumentException("Pass one object containing named columns.", parameter);
+
+            foreach (var field in obj.EnumerateObject())
+            {
+                if (string.IsNullOrWhiteSpace(field.Name))
+                    throw new ArgumentException("A column name is empty.", parameter);
+                if (field.Value.ValueKind is JsonValueKind.Array or JsonValueKind.Object)
+                    throw new ArgumentException($"Column '{field.Name}' must contain one scalar value.", parameter);
+                if (!result.TryAdd(field.Name, field.Value))
+                    throw new ArgumentException($"Duplicate column '{field.Name}'.", parameter);
+            }
+            return result;
+        }
+
+        //==============
     }
 }

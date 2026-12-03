@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlClient;
+using Microsoft.Identity.Client.NativeInterop;
 using System;
 using System.Data;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 using static System.Net.Mime.MediaTypeNames;
 
@@ -16,51 +18,151 @@ namespace ExMPosApi.Controllers
     public class SettingController : Controller
     {
         [HttpPost("[action]/{db}")]
-        public IActionResult AddBankAccount(string db, [FromBody] JsonElement data)
+        public async Task<IActionResult> DoDeleteShopOtherTable(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
         {
             try
             {
                 string conStr = GlobalClass.GetSqlConnectionString(db);
                 using SqlConnection con = new SqlConnection(conStr);
-                string AID = data.GetProperty("AID").GetString();              
+
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string AID = data.GetProperty("AID").GetString();
+                string Tbl = data.GetProperty("Tbl").GetString();
+                string PrttStore = data.GetProperty("PrttStore").GetString();
+                string LoginDate = data.GetProperty("LoginDate").GetString();
+                string LoginUser = data.GetProperty("LoginUser").GetString();
+                string Name_ = data.GetProperty("Name_").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string DoAction = data.GetProperty("DoAction").GetString();
+                string AID_SqLite = data.GetProperty("AID_SqLite").GetString();
+                
+                string M_ = "Delete From " + Tbl + " Where AID = '" + AID + "' and rKey = '" + RegKey + "'";
+                if(PrttStore!="")
+                {
+                    M_ += "Update TblAccount Set PrttStore = '' Where rKey = '" + RegKey + "';";
+                }
+                M_ += "INSERT INTO TblLog (Action,Date,DTime,Usr,rKey,Remark) values (N'Delete " + Tbl + "','" + LoginDate + 
+                    "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))),N'" + LoginUser + "','" + RegKey + "',N'');";
+
+                //sqliteqry = "Delete From " + Tbl + " Where AID = '" + AID  + "'";
+                bool CompleteStd = (GlobalClass.ExecuteNonQuery(M_, con));
+                if (CompleteStd)
+                {
+                    //string sqLite_ = "";
+                    string json = "";
+                    switch (DoAction)
+                    {
+                        case "TblBankAcc":
+                            //sqLite_ = "Delete From " + Tbl + " where AID = '" + AID_SqLite + "'";
+                            json = GlobalClass.getSendJsonDate(RegKey, Tbl, "DELETE", where: new { AID = AID_SqLite });
+                            break;
+                        case "TblCounter":
+                            //sqLite_ = "Delete From " + Tbl + " where AID = '" + AID_SqLite + "'";
+                            json = GlobalClass.getSendJsonDate(RegKey, Tbl, "DELETE", where: new { AID = AID_SqLite });
+                            break;
+                        case "TblStore":
+                            //sqLite_ = "Delete From " + Tbl + " where AID = '" + AID_SqLite + "'";
+                            json = GlobalClass.getSendJsonDate(RegKey, Tbl, "DELETE", where: new { AID = AID_SqLite });
+                            break;
+                        case "TblCatg":
+                            //sqLite_ = "Delete From " + Tbl + " where AID = '" + AID_SqLite + "'";
+                            json = GlobalClass.getSendJsonDate(RegKey, Tbl, "DELETE", where: new { AID = AID_SqLite });
+                            break;
+                        case "Unit":
+                            //sqLite_ = "Delete From TblUnit where UName = '" + Name_ + "' and Std <> 'Pk'";
+                            json = GlobalClass.getSendJsonDate(RegKey, "TblUnit", "DELETE", where: new { UName = Name_ });
+                            break;
+                        case "UnitPk":
+                            //sqLite_ = "Delete From TblUnit where UName = '" + Name_ + "' and Std = 'Pk'";
+                            json = GlobalClass.getSendJsonDate(RegKey, "TblUnit", "DELETE", where: new { UName = Name_ , Std = "Pk" });
+                            break;
+                        case "Service":
+                            //sqLite_ = "Delete From TblServices where SName = '" + Name_ + "'";
+                            json = GlobalClass.getSendJsonDate(RegKey, "TblServices", "DELETE", where: new { SName = Name_ });
+                            break;
+                        case "SPName":
+                            //sqLite_ = "Delete From TblSaleInSP where SPName = '" + Name_ + "'";
+                            json = GlobalClass.getSendJsonDate(RegKey, "TblSaleInSP", "DELETE", where: new { SPName = Name_ });
+                            break;
+                    }
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "CustomerDelete", json);
+                    //if (sqLite_ != "") await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "OtherDelete", sqLite_);
+                    return Ok(new
+                    {
+                        std = 0,
+                        message = "Delete Complete!"
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        std = 1,
+                        message = "Delete fail!"
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1,
+                });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> AddBankAccount(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
                 string RegKey = data.GetProperty("RegKey").GetString();
                 string txtAcNo = data.GetProperty("txtAcNo").GetString();
                 string txtBName = data.GetProperty("txtBName").GetString();
                 string txtAmount = data.GetProperty("txtAmount").GetString();
-                    string sqLiteUpdate = "";
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string Std = data.GetProperty("Std").GetString();
+              
                 //====================
                 string M_ = "";
-                //string M_Lite = "";
-                if (AID == "") {
+                string json = "";
+                if (AID == "")
+                {
                     M_ += "IF NOT EXISTS (SELECT Top(1) BName FROM TblBankAcc" +
                      " WHERE AccNo = N'" + txtAcNo + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblBankAcc (BName,AccNo,OAmt,rKey) values (N'" +
                      txtBName + "',N'" + txtAcNo + "','" + txtAmount + "','" + RegKey + "') End;";
+
+                    //sqLite_ = "INSERT INTO TblBankAcc (BName, AccNo, OAmt) values (N'" + txtBName + "',N'" + txtAcNo + "',N'" + txtAmount +"');";
+                    var saved = new
+                    {
+                        BName = txtBName,
+                        AccNo = txtAcNo,
+                        OAmt = txtAmount
+                    };
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblBankAcc", "INSERT", data: saved);
                 }
-                else {
+                else
+                {
                     M_ += "Update TblBankAcc Set BName = N'" + txtBName + "',OAmt = '" + txtAmount + "',AccNo = N'" + txtAcNo +
                         "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
-                     }
+                    //sqLite_ = "Update TblBankAcc Set BName = '" + txtBName + "',OAmt = '" + txtAmount + "',AccNo = '" + txtAcNo + "' Where AccNo = '" + Std + "';";
 
-          //      if (txtOName == "") {
-          //          M_Lite = "INSERT INTO TblBankAcc (BName,OAmt,AccNo) values ('" +
-          //            txtBName + "','" + txtAmount + "','" + txtAcNo + "');";
-          //     }
-          //      else {
-          //          Dim Std As String = GetID_to_String_off("SELECT AccNo FROM TblBankAcc  WHERE AccNo = '" & txtOName.Text & "' LIMIT 1")
-          //  M_Lite = "Update TblBankAcc Set BName = '" & txtBName.Text & "',OAmt = '" & ChangeNumber(txtAmount.Text) & "',AccNo = '" & txtAcNo.Text & "' Where AccNo = '" & Std & "';"
-          //}
-
-                //===================
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblBankAcc", "UPDATE", where: new { AccNo = Std },
+                 data: new { BName = txtBName, OAmt = txtAmount, AccNo = txtAcNo});
+                }
                 if (GlobalClass.ExecuteNonQuery(M_, con))
-                {
-                    //=============
+                {                   
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "BankInsertUpdate", json);
                     return Ok(new
                     {
                         message = " Save Complete",
-                        sqlite = sqLiteUpdate,
+                        sqlite = "",
                         std = 0
                     });
-                    //=============
                 }
                 else
                 {
@@ -76,8 +178,71 @@ namespace ExMPosApi.Controllers
             {
                 return BadRequest(new { message = ex.Message, std = -1 });
             }
-
         }
+
+        //[HttpPost("[action]/{db}")]
+        //public IActionResult AddBankAccount(string db, [FromBody] JsonElement data)
+        //{
+        //    try
+        //    {
+        //        string conStr = GlobalClass.GetSqlConnectionString(db);
+        //        using SqlConnection con = new SqlConnection(conStr);
+        //        string AID = data.GetProperty("AID").GetString();              
+        //        string RegKey = data.GetProperty("RegKey").GetString();
+        //        string txtAcNo = data.GetProperty("txtAcNo").GetString();
+        //        string txtBName = data.GetProperty("txtBName").GetString();
+        //        string txtAmount = data.GetProperty("txtAmount").GetString();
+        //            string sqLiteUpdate = "";
+        //        //====================
+        //        string M_ = "";
+        //        //string M_Lite = "";
+        //        if (AID == "") {
+        //            M_ += "IF NOT EXISTS (SELECT Top(1) BName FROM TblBankAcc" +
+        //             " WHERE AccNo = N'" + txtAcNo + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblBankAcc (BName,AccNo,OAmt,rKey) values (N'" +
+        //             txtBName + "',N'" + txtAcNo + "','" + txtAmount + "','" + RegKey + "') End;";
+        //        }
+        //        else {
+        //            M_ += "Update TblBankAcc Set BName = N'" + txtBName + "',OAmt = '" + txtAmount + "',AccNo = N'" + txtAcNo +
+        //                "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+        //             }
+
+        //  //      if (txtOName == "") {
+        //  //          M_Lite = "INSERT INTO TblBankAcc (BName,OAmt,AccNo) values ('" +
+        //  //            txtBName + "','" + txtAmount + "','" + txtAcNo + "');";
+        //  //     }
+        //  //      else {
+        //  //          Dim Std As String = GetID_to_String_off("SELECT AccNo FROM TblBankAcc  WHERE AccNo = '" & txtOName.Text & "' LIMIT 1")
+        //  //  M_Lite = "Update TblBankAcc Set BName = '" & txtBName.Text & "',OAmt = '" & ChangeNumber(txtAmount.Text) & "',AccNo = '" & txtAcNo.Text & "' Where AccNo = '" & Std & "';"
+        //  //}
+
+        //        //===================
+        //        if (GlobalClass.ExecuteNonQuery(M_, con))
+        //        {
+        //            //=============
+        //            return Ok(new
+        //            {
+        //                message = " Save Complete",
+        //                sqlite = sqLiteUpdate,
+        //                std = 0
+        //            });
+        //            //=============
+        //        }
+        //        else
+        //        {
+        //            return Ok(new
+        //            {
+        //                message = " Fail!",
+        //                sqlite = "",
+        //                std = 1
+        //            });
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return BadRequest(new { message = ex.Message, std = -1 });
+        //    }
+
+        //}
 
         [HttpPost("[action]/{db}")]
         public IActionResult GetSpEdit(string db, [FromBody] JsonElement data)
@@ -92,7 +257,7 @@ namespace ExMPosApi.Controllers
         [HttpPost("[action]/{db}")]
         [RequirePosSession]
         [RequirePosTenant]
-        public IActionResult GetLoadExpTitle(    string db,    [FromBody] JsonElement data)
+        public IActionResult GetLoadExpTitle(string db,[FromBody] JsonElement data)
         {
             try
             {
@@ -117,28 +282,7 @@ namespace ExMPosApi.Controllers
                     message = "Unable to load expense titles."
                 });
             }
-        }
-
-        //[HttpPost("[action]/{db}")]
-        //public IActionResult GetLoadExpTitle(string db, [FromBody] JsonElement data)
-        //{
-        //    try
-        //    {
-        //        string RegKey = data.GetProperty("RegKey").GetString();
-
-        //     //Rnt = "Select DISTINCT  Abt From TblBalance Where rKey = '" & RegKey & "'  and  CAID = 0 and SAID = 0 and Edit_Std = 0 and Abt <> ''"
-        //    //Dim Rnt As String = "Select DISTINCT  Abt From TblBalance Where rKey = '" & RegKey & "'  and  CAID = 0 and SAID = 0 and Edit_Std = 0 and Abt <> ''" 
-        //        string M_ = "Select DISTINCT Abt From TblBalance Where rKey = '" + RegKey + "'  and  CAID = 0 and SAID = 0 and Edit_Std = 0 and Abt <> ''";
-
-        //        string conStr = GlobalClass.GetSqlConnectionString(db);
-        //        using SqlConnection con = new SqlConnection(conStr);
-        //        return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(M_, con)));
-        //    }
-        //    catch
-        //    {
-        //        return Ok("[]");
-        //    }
-        //}
+        }        
 
         [HttpPost("[action]/{db}")]
         public IActionResult UpdateExpenseTitle(string db, [FromBody] JsonElement data)
@@ -214,7 +358,7 @@ namespace ExMPosApi.Controllers
         }
 
         [HttpPost("[action]/{db}")]
-        public IActionResult UpdateServiceName(string db, [FromBody] JsonElement data)
+        public async Task<IActionResult> UpdateServiceName(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
         {
             try
             {
@@ -223,41 +367,106 @@ namespace ExMPosApi.Controllers
                 string txtName = data.GetProperty("txtName").GetString();
                 string txtPrice = data.GetProperty("txtPrice").GetString();
                 string cboUnit = data.GetProperty("cboUnit").GetString();
-   
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string Std = data.GetProperty("Std").GetString();
                 string conStr = GlobalClass.GetSqlConnectionString(db);
                 using SqlConnection con = new SqlConnection(conStr);
                 string M_ = "";
+                string json = "";
 
-                if (AID == "") {
+                if (AID == "")
+                {
                     M_ = "IF NOT EXISTS (SELECT Top(1) SName FROM TblServices" +
              " WHERE SName = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblServices (SName,Price,UName,rKey) values (N'" +
               txtName + "','" + txtPrice + "',N'" + cboUnit + "','" + RegKey + "') End;";
-                 }else {
-                    M_ = "Update TblServices Set SName = N'" + txtName + "',Price = '" + txtPrice + "',UName = N'" + cboUnit + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+
+                    //sqliteqry = "INSERT INTO TblServices (SName,Price,UName) values ('" + txtName + "','" + txtPrice + "','" + cboUnit + "');";
+                    var saved = new
+                    {
+                        SName = txtName,
+                        Price = txtPrice,
+                        UName = cboUnit
+                    };
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblServices", "INSERT", data: saved);
                 }
-                    bool std = GlobalClass.ExecuteNonQuery(M_, con);
-                    if (std)
+                else
+                {
+                    M_ = "Update TblServices Set SName = N'" + txtName + "',Price = '" + txtPrice + "',UName = N'" + cboUnit +
+                        "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";         
+                    //sqliteqry = "Update TblServices Set SName = '" + txtName + "',Price = '" + txtPrice + "',UName = '" + cboUnit + "' Where SName = '" + Std + "';";
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblServices", "UPDATE", where: new { AccNo = Std },
+          data: new { SName = txtName, Price = txtPrice, UName = cboUnit });
+                }
+                bool std = GlobalClass.ExecuteNonQuery(M_, con);
+                if (std)
+                {
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "ServiceUpdate", json);
+                    return Ok(new
                     {
-                        return Ok(new
-                        {
-                            message = "Update Complete",
-                            std = 0
-                        });
-                    }
-                    else
+                        message = "Update Complete",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
                     {
-                        return Ok(new
-                        {
-                            message = "Update Fail!",
-                            std = 1
-                        });
-                    }
+                        message = "Update Fail!",
+                        std = 1
+                    });
+                }
             }
             catch
             {
                 return Ok("[]");
             }
         }
+
+        //[HttpPost("[action]/{db}")]
+        //public IActionResult UpdateServiceName(string db, [FromBody] JsonElement data)
+        //{
+        //    try
+        //    {
+        //        string RegKey = data.GetProperty("RegKey").GetString();
+        //        string AID = data.GetProperty("AID").GetString();
+        //        string txtName = data.GetProperty("txtName").GetString();
+        //        string txtPrice = data.GetProperty("txtPrice").GetString();
+        //        string cboUnit = data.GetProperty("cboUnit").GetString();
+
+        //        string conStr = GlobalClass.GetSqlConnectionString(db);
+        //        using SqlConnection con = new SqlConnection(conStr);
+        //        string M_ = "";
+
+        //        if (AID == "") {
+        //            M_ = "IF NOT EXISTS (SELECT Top(1) SName FROM TblServices" +
+        //     " WHERE SName = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblServices (SName,Price,UName,rKey) values (N'" +
+        //      txtName + "','" + txtPrice + "',N'" + cboUnit + "','" + RegKey + "') End;";
+        //         }else {
+        //            M_ = "Update TblServices Set SName = N'" + txtName + "',Price = '" + txtPrice + "',UName = N'" + cboUnit + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+        //        }
+        //            bool std = GlobalClass.ExecuteNonQuery(M_, con);
+        //            if (std)
+        //            {
+        //                return Ok(new
+        //                {
+        //                    message = "Update Complete",
+        //                    std = 0
+        //                });
+        //            }
+        //            else
+        //            {
+        //                return Ok(new
+        //                {
+        //                    message = "Update Fail!",
+        //                    std = 1
+        //                });
+        //            }
+        //    }
+        //    catch
+        //    {
+        //        return Ok("[]");
+        //    }
+        //}
 
         [HttpPost("[action]/{db}")]
         public IActionResult UpdatePermissionStore(string db, [FromBody] JsonElement data)

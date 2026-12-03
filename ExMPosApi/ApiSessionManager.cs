@@ -8,7 +8,8 @@ namespace ExMPosApi
     public sealed record ApiSession(
         string RegKey,
         string DbName,
-        string UserId
+        string UserId,
+          string? StockStore = null
     );
 
     public sealed class ApiSessionManager : IDisposable

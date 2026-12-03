@@ -16,6 +16,7 @@ namespace ExMPosApi
         public PosTenantFilter(PosSessionPolicy policy) => _policy = policy;
         public void OnActionExecuting(ActionExecutingContext context)
         {
+            //System.Diagnostics.Debug.WriteLine($"{GetType().Name} | {context.TraceIdentifier} | {context.Request.Method} {context.Request.Path}");
             if (!_policy.RestrictApi) return;
             var action = context.ActionDescriptor as ControllerActionDescriptor;
             var kind = PosApiAccess.Classify(action, _policy.FullBusinessApis);
@@ -40,7 +41,8 @@ namespace ExMPosApi
                     table.Rows.Add(session.DbName);
                     context.Result = new OkObjectResult(GlobalClass.DataTableToJSONWithJSONNet(table));
                     return;
-                }
+                }       
+
                 if (!ValidateBusinessArguments(context, session)) Deny(context);
                 return;
             }

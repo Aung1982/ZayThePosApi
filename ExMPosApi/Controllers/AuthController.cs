@@ -199,11 +199,7 @@ namespace ExMPosApi.Controllers
                     });
                 }
 
-                var session = new ApiSession(
-                    accountRegKey,
-                    db,
-                    "STARTUP"
-                );
+                var session = new ApiSession(                   accountRegKey,                    db,                    "STARTUP"                );
 
                 if (!_sessions.TryCreateSession(
                     session, out string accessKey))

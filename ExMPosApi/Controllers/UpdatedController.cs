@@ -1,12 +1,16 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlClient;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using static ExMPosApi.Controllers.RptDataController;
+using static System.Net.Mime.MediaTypeNames;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace ExMPosApi.Controllers
@@ -32,7 +36,7 @@ namespace ExMPosApi.Controllers
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(db) ||                    string.IsNullOrWhiteSpace(rkey))
+                if (string.IsNullOrWhiteSpace(db) || string.IsNullOrWhiteSpace(rkey))
                 {
                     return BadRequest(new
                     {
@@ -43,15 +47,9 @@ namespace ExMPosApi.Controllers
 
                 string database = db.Trim();
                 string conStr =GlobalClass.GetSqlConnectionString(database);
-
                 await using SqlConnection con =new SqlConnection(conStr);
-
                 string? json =
-                    await GlobalClass.Sp_SpleshData_JsonAsync(
-                        rkey.Trim(),
-                        con,
-                        cancellationToken);
-
+                    await GlobalClass.Sp_SpleshData_JsonAsync(rkey.Trim(),con,cancellationToken);
                 if (string.IsNullOrWhiteSpace(json))
                 {
                     return StatusCode(500, new
@@ -61,10 +59,7 @@ namespace ExMPosApi.Controllers
                     });
                 }
 
-                return Content(
-                    json,
-                    "application/json; charset=utf-8"
-                );
+                return Content(json,"application/json; charset=utf-8");
             }
             catch (OperationCanceledException)
             {
@@ -97,103 +92,7 @@ namespace ExMPosApi.Controllers
                 });
             }
         }
-        //[HttpGet("[action]/{dbName}/{rkey}")]
-        //[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        //public async Task<IActionResult> Get_SpleshData_Json(string dbName, string rkey, CancellationToken cancellationToken)
-        //{
-        //    try
-        //    {
-        //        if (string.IsNullOrWhiteSpace(dbName) || string.IsNullOrWhiteSpace(rkey)
-        //        )
-        //        {
-        //            return BadRequest(new
-        //            {
-        //                std = -1,
-        //                message =
-        //                    "Server၊ Password၊ Database နှင့် " +
-        //                    "RegKey ပြည့်စုံစွာပို့ပါ။"
-        //            });
-        //        }
-
-        //        string database = dbName.Trim();
-        //        if (
-        //            string.IsNullOrWhiteSpace(database)
-        //        )
-        //        {
-        //            return BadRequest(new
-        //            {
-        //                std = -1,
-        //                message =
-        //                    "Server connection information " +"မမှန်ပါ။"
-        //            });
-        //        }
-        //        string conStr = GlobalClass.GetSqlConnectionString(dbName);
-        //        await using SqlConnection con = new SqlConnection(conStr);           
-        //        string? json = await GlobalClass.Sp_SpleshData_JsonAsync(rkey.Trim(), con, cancellationToken);
-        //        if (string.IsNullOrWhiteSpace(json))
-        //        {
-        //            return StatusCode(
-        //                StatusCodes.Status500InternalServerError,
-        //                new
-        //                {
-        //                    std = -1,
-        //                    message ="Splash data မရရှိပါ။"
-        //                }
-        //            );
-        //        }
-        //        return Content(
-        //            json,
-        //            "application/json; charset=utf-8"
-        //        );
-        //    }
-        //    catch (OperationCanceledException)
-        //    {
-        //        return StatusCode(StatusCodes.Status408RequestTimeout,
-        //            new
-        //            {
-        //                std = -1,
-        //                message ="Splash data request ပယ်ဖျက်ခဲ့သည်။"
-        //            }
-        //        );
-        //    }
-        //    catch (SqlException ex)
-        //    {
-        //        Console.WriteLine(
-        //            "Get_SpleshData SQL Error: " +
-        //            ex.Message
-        //        );
-
-        //        return StatusCode(
-        //            StatusCodes.Status500InternalServerError,
-        //            new
-        //            {
-        //                std = -1,
-        //                message =
-        //                    "Database မှ Splash data " +
-        //                    "ရယူ၍မရပါ။"
-        //            }
-        //        );
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        Console.WriteLine(
-        //            "Get_SpleshData Error: " +
-        //            ex.Message
-        //        );
-
-        //        return StatusCode(
-        //            StatusCodes.Status500InternalServerError,
-        //            new
-        //            {
-        //                std = -1,
-        //                message =
-        //                    "Splash data ရယူရာတွင် " +
-        //                    "အမှားဖြစ်နေပါသည်။"
-        //            }
-        //        );
-        //    }
-        //}
-        //====================================
+ 
 
         [HttpPost("[action]/{db}")]
         public IActionResult get_AboutTitle(string db, [FromBody] JsonElement data)
@@ -345,9 +244,6 @@ namespace ExMPosApi.Controllers
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{uname}/{pwd}/{IsDeliRmk}")]
-        //[HttpGet]
-        //public IActionResult getLogin_79_2(string SrvName, string SrvPwd, string dbName, string rkey, string uname, string pwd, Boolean IsDeliRmk)
         [HttpPost("[action]/{db}")]
         public IActionResult getLogin_79_2(string db, [FromBody] JsonElement data)
         {
@@ -383,9 +279,6 @@ namespace ExMPosApi.Controllers
             //return Ok(GlobalClass.DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}")]
-        //[HttpGet]
-        //public IActionResult getAccount(string SrvName, string SrvPwd, string dbName, string rkey)
         [HttpPost("[action]/{db}")]
         public IActionResult getAccount(string db, [FromBody] JsonElement data)
         {
@@ -397,9 +290,7 @@ namespace ExMPosApi.Controllers
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));                   
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{regKey}/{dt1}/{dt2}/{store}/{cury}/{St_ProfitSys}")]
-        //[HttpGet]
-        //public IActionResult RptBalance_113(string SrvName, string SrvPwd, string dbName, string regKey, string dt1, string dt2, string store, string cury, string St_ProfitSys)
+ 
         [HttpPost("[action]/{db}")]
         public IActionResult RptBalance_113(string db, [FromBody] JsonElement data)
         {
@@ -740,10 +631,6 @@ namespace ExMPosApi.Controllers
             Sq_ = Sq_ + "(InAmt - DisAmt) As IAmt,Remark,Store from TblBalance As S " + qy + dt + " and Edit_Std = '0' and SAID = '0' and CAID = '0' Order By IDate";
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(Sq_, con)));
         } 
-
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptStock_V58(string SrvName, string SrvPwd, string dbName, string qy)
         [HttpPost("[action]/{db}")]
         public IActionResult RptStock_V58(string db, [FromBody] JsonElement data)
         {
@@ -769,9 +656,6 @@ namespace ExMPosApi.Controllers
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptPurchase78(string SrvName, string SrvPwd, string dbName, string rkey, string dt, string qy)
         [HttpPost("[action]/{db}")]
         public IActionResult RptPurchase78(string db, [FromBody] JsonElement data)
         {
@@ -821,9 +705,7 @@ namespace ExMPosApi.Controllers
             //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptSale_BSelItm(string SrvName, string SrvPwd, string dbName, string dt, string qy)
+
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale_BSelItm(string db, [FromBody] JsonElement data)
         {
@@ -977,9 +859,6 @@ namespace ExMPosApi.Controllers
             //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptSale4V2026(string SrvName, string SrvPwd, string dbName, string rkey, string dt, string qy)
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale4V2026(string db, [FromBody] JsonElement data)
         {
@@ -1007,24 +886,13 @@ namespace ExMPosApi.Controllers
             //da.Fill(ds, "E");
             //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
-
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptSale5v2026(string SrvName, string SrvPwd, string dbName, string rkey, string dt, string qy)
+          
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale5v2026(string db, [FromBody] JsonElement data)
         {
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
-
             string rkey = data.GetProperty("rkey").GetString();
             string dt = data.GetProperty("dt").GetString();
             string qy = data.GetProperty("qy").GetString();
-
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //string newQy = dt.Replace("^", "/");
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
 
@@ -1034,41 +902,547 @@ namespace ExMPosApi.Controllers
 " GROUP BY S.Barcode,S.Store,S.rKey,ST.Catg,ST.StockName,ST.Qty ORDER BY  S.Barcode ASC;";
 
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(n_, con)));
-
-            //da = new SqlDataAdapter(n_, conn_hr);
-            //da.Fill(ds, "E");
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{OldStore}/{NewStore}/{RegAcNo}")]
-        //[HttpGet]
-        //public IActionResult UpdateStoreProcedure(string SrvName, string SrvPwd, string dbName, string rkey, string OldStore, string NewStore, string RegAcNo)
-       [HttpPost("[action]/{db}")]
-        public IActionResult UpdateStoreProcedure(string db, [FromBody] JsonElement data)
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertSalePersonName(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
         {
             try
             {
-                // 🔹 Decode connection
-                //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-                //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-                //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+                string txtOName = data.GetProperty("txtOName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string M_ = "";
+                string json = "";
+                int Upd_AID = 0;
+                if (AID == "")
+                {
+                    M_ = "IF NOT EXISTS (SELECT Top(1) SPName FROM TblSaleInSP" +
+           " WHERE SPName = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblSaleInSP (SPName,rKey) values (N'" +
+           txtName + "','" + RegKey + "') End;";
+
+                    //    "Insert Into TblSaleInSP (SPName) Values ('" & txtName.Text & "');"
+                    var saved = new
+                    {
+                        SPName = txtName
+                    };
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblSaleInSP", "INSERT", data: saved);
+                }
+                else
+                {
+                    Upd_AID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblSaleInSP  Where  SPName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
+
+                    M_ = "Update TblSaleInSP Set SPName = N'" + txtName + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';" +
+           "Update TblSale Set SPName  = N'" + txtName + "' Where SPName  = N'" + txtOName + "' and rKey = '" + RegKey + "';";
+                    //"Update TblSaleInSP Set SPName = '" & txtName.Text & "' Where AID = '" & Std & "';"
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblSaleInSP", "UPDATE", where: new { SPName = txtName, OldSPName = txtOName },
+                    data: new { Counter = txtName }); //ဒီ နေရာက update ၂ ကြောင်း
+                }
+
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "PkUnitInsert", json);
+                    return Ok(new
+                    {
+                        message = "Save Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = " Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertInOutTitle(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+        //        TblName = "Update TblBalance Set Abt = N'" & txtName.Text & "' Where Abt = N'" & txtOName.Text & "' and rKey = '" & RegKey & "';"
+        //Upd_AID = GetString_to_ID("Select Top(1) AID From TblBalance  Where  Abt = N'" & txtName.Text & "' and rKey = '" & RegKey & "'")
+
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+                string txtOName = data.GetProperty("txtOName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+
+                int Upd_AID = GlobalClass.ExecuteQueryReturnInt("Update TblBalance Set Abt = N'" + txtName + "' Where Abt = N'" +
+                    txtOName + "' and rKey = '" + RegKey + "';", con);
+
+                string M_ = "Update TblBalance Set Abt = N'" + txtName + "' Where Abt = N'" + txtOName + "' and rKey = '" + RegKey + "';";
+                //Sq_Lite = Sq_Lite & "Update TblUnit Set UName = '" & txtName.Text & "' Where AID = '" & Std & "';"
+                //Sq_Lite = Sq_Lite & "Update TblStock Set UName = '" & txtName.Text & "' Where UName = '" & txtOName.Text & "';"
+
+                string json = GlobalClass.getSendJsonDate(RegKey, "TblBalance", "UPDATE", where: new { Abt = txtName },
+                    data: new { Counter = txtName }); //ဒီ နေရာက update ၂ ကြောင်း              
+
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "InOutTitleUpdate", json);
+                    return Ok(new
+                    {
+                        message = "Update Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = "Update Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertPkUnit(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+                string txtOName = data.GetProperty("txtOName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string M_ = "";
+                string json = "";
+                int Upd_AID = 0;
+                if (AID == "")
+                {
+
+                    M_ = "IF NOT EXISTS (SELECT Top(1) UName FROM TblUnit  WHERE UName = N'" + txtName + "' AND rKey= '" + RegKey + 
+                        "' and Std = 'Pk') BEGIN INSERT INTO TblUnit (UName,rKey,Std) values (N'" + txtName + "','" + RegKey + "','Pk') End;";
+
+                    //     Sq_Lite = Sq_Lite & "Insert Into TblUnit (UName,Std) Values ('" & txtName.Text & "','');"
+                    var saved = new
+                    {
+                        UName = txtName,
+                        Std = ""
+                    };
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblUnit", "INSERT", data: saved);
+                }
+                else
+                {
+                    Upd_AID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblUnit  Where  UName = N'" + txtName + "' and rKey = '" + 
+                        RegKey + "' and Std = 'Pk'", con);
+
+                    M_ = "Update TblUnit Set UName = N'" + txtName + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';" +
+            "Update TblStock Set PkUName = N'" + txtName + "' Where PkUName = N'" + txtOName + "' and rKey = '" + RegKey + "';";
+
+            //Sq_Lite = Sq_Lite & "Update TblUnit Set UName = '" & txtName.Text & "' Where AID = '" & Std & "';"
+            //Sq_Lite = Sq_Lite & "Update TblStock Set UName = '" & txtName.Text & "' Where UName = '" & txtOName.Text & "';"
+
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblUnit", "UPDATE", where: new { UName = txtName, OldCatg = txtOName },
+                    data: new { Counter = txtName }); //ဒီ နေရာက update ၂ ကြောင်း
+                }
+
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "PkUnitInsert", json);
+                    return Ok(new
+                    {
+                        message = "Save Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = " Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertUnit(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+                string txtOName = data.GetProperty("txtOName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string M_ = "";
+                string json = "";
+                int Upd_AID = 0;
+                if (AID == "")
+                {
+                    M_ = "IF NOT EXISTS (SELECT Top(1) UName FROM TblUnit WHERE UName = N'" + txtName + "' AND rKey= '" + RegKey + 
+                        "' and Std <> 'Pk') BEGIN INSERT INTO TblUnit (UName,rKey,Std) values (N'" +  txtName + "','" + RegKey + "','') End;";
+
+                    //   Sq_Lite = Sq_Lite & "Insert Into TblUnit (UName,Std) Values ('" & txtName.Text & "','');"
+                    var saved = new 
+                    {
+                        UName = txtName,
+                        Std = ""
+                    };
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblUnit", "INSERT", data: saved);
+                }
+                else
+                {
+                    Upd_AID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblUnit  Where  UName = N'" + txtName + "' and rKey = '" + RegKey +  "' and Std <> 'Pk'", con);
+
+                    M_ = "Update TblUnit Set UName = N'" + txtName + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';" +
+       "Update TblPurchase Set UName = N'" + txtName + "' Where UName = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+         "Update TblSale Set UName = N'" + txtName + "' Where UName = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+            "Update TblStock Set UName = N'" + txtName + "' Where UName = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+             "Update TblUsgDmg Set UName = N'" + txtName + "' Where UName = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+          "Update TblStockTranfer Set UName = N'" + txtName + "' Where UName = N'" + txtOName + "' and rKey = '" + RegKey + "';";
+
+            //        Sq_Lite = Sq_Lite & "Update TblUnit Set UName = '" & txtName.Text & "' Where AID = '" & Std & "';"
+            //Sq_Lite = Sq_Lite & "Update TblStock Set UName = '" & txtName.Text & "' Where UName = '" & txtOName.Text & "';"
+
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblUnit", "UPDATE", where: new { UName = txtName, OldCatg = txtOName },
+                    data: new { Counter = txtName }); //ဒီ နေရာက update ၂ ကြောင်း
+                }
+
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "UnitInsert", json);
+                    return Ok(new
+                    {
+                        message = "Save Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = " Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertCategories(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+                string txtOName = data.GetProperty("txtOName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string M_ = "";
+                string json = "";
+                int Upd_AID = 0;
+                if (AID == "")
+                {
+                    M_ = "IF NOT EXISTS (SELECT Top(1) Catg FROM TblCatg" +
+             " WHERE Catg = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblCatg (Catg,rKey) values (N'" + txtName + "','" + RegKey + "') End;";
+                    var saved = new //Insert
+                    {
+                        Catg = txtName
+                    };
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblCatg", "INSERT", data: saved);
+                }
+                else
+                {
+                    Upd_AID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCatg  Where  Catg = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
+
+                    M_ = "Update TblCatg Set Catg = N'" + txtName + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';" +
+              "Update TblPurchase Set Catg = N'" + txtName + "' Where Catg = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+              "Update TblSale Set Catg = N'" + txtName + "' Where Catg = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+            "Update TblStock Set Catg = N'" + txtName + "' Where Catg = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+              "Update TblUsgDmg Set Catg = N'" + txtName + "' Where Catg = N'" + txtOName + "' and rKey = '" + RegKey + "';" +
+              "Update TblStockTranfer Set Catg = N'" + txtName + "' Where Catg = N'" + txtOName + "' and rKey = '" + RegKey + "';";
+
+            //        Sq_Lite = Sq_Lite & "Update TblCatg Set Catg = '" & txtName.Text & "' Where AID = '" & Std & "';"
+            //Sq_Lite = Sq_Lite & "Update TblStock Set Catg = '" & txtName.Text & "' Where Catg = '" & txtOName.Text & "';"
+
+                    json = GlobalClass.getSendJsonDate(RegKey, "TblCatg", "UPDATE", where: new { Catg = txtName,OldCatg = txtOName }, 
+                    data: new { Counter = txtName }); //ဒီ နေရာက update ၂ ကြောင်း
+                }
+
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "CategoriesInsert", json);
+                    return Ok(new
+                    {
+                        message = "Save Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = " Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertStore(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string StName = data.GetProperty("StName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string M_ = "IF NOT EXISTS (SELECT Top(1) Store FROM TblStore" +
+                    " WHERE Store = N'" + StName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblStore (Store,rKey) values (N'" + StName + "','" + RegKey + "') End;";
+
+                int Upd_AID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblStore  Where  Store = N'" + StName + "' and rKey = '" + RegKey + "'",con);
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {
+                    //string quyType = "CustomerUpdate";
+                    /*        var saved = new //Insert
+                            {
+                                AID = 105,
+                                CName = "ဦးအောင်",
+                                PhNo = "09xxxxxxxxx",
+                                Address = "ရန်ကုန်",
+                                OAmt = 15000m,
+                                limitAmt = 100000m,
+                                Town = "လှိုင်",
+                                Remark = "လက်ကားဝယ်သူ"
+                            };
+                            string json = GlobalClass.getSendJsonDate(RegKey,"TblCProfile","INSERT",data: saved);
+                            await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "CustomerInsert", json);*/
+                    /*    string json = GlobalClass.getSendJsonDate(  RegKey,"TblUnit","UPDATE",  where: new { UnitID = 1, ShopID = 2, BranchID = 3 }, //Update
+        data: new { UnitName = "BOX", Description = "Box Unit", IsActive = true }); */
+                    /*  string json = GlobalClass.getSendJsonDate(RegKey,"TblUnit", "DELETE",   where: new { UnitID = 5, ShopID = 2, BranchID = 3 }); //Delete */
+                    var saved = new //Insert
+                    {
+                        Store = StName,
+                        rKey = RegKey                
+                    };
+                    string json = GlobalClass.getSendJsonDate(RegKey, "TblStore", "INSERT", data: saved);
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "StoreInsert", json);
+                    return Ok(new
+                    {
+                        message = "Save Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = " Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> InsertCounter(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            { 
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string AID = data.GetProperty("AID").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+                string M_ = "";
+                string json = "";
+               int Upd_AID= 0;
+                if (AID == "") {
+                    M_ = "IF NOT EXISTS (SELECT Top(1) Counter FROM TblCounter" +
+           " WHERE Counter = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblCounter (Counter,rKey) values (N'" + txtName + "','" + RegKey + "') End;";
+
+                    var saved = new //Insert
+                    {
+                        Counter = txtName
+                    };
+                      json = GlobalClass.getSendJsonDate(RegKey, "TblCounter", "INSERT", data: saved);
+
+                } else {
+                    Upd_AID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCounter  Where  Counter = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
+                    M_ = "Update TblCounter Set Counter = N'" + txtName + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+
+                     json = GlobalClass.getSendJsonDate(RegKey, "TblCounter", "UPDATE", where: new { AID = AID }, 
+                     data: new { Counter = txtName });
+                }
+                if(Upd_AID != 0){
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+                if (GlobalClass.ExecuteNonQuery(M_, con))
+                {                            
+                    await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "StoreInsert", json);
+                    return Ok(new
+                    {
+                        message = "Save Complete",
+                        sqlite = "",
+                        std = 0
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = " Fail!",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message, std = -1 });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> UpdateStoreProcedure(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
                 string rkey = data.GetProperty("rkey").GetString();
                 string OldStore = data.GetProperty("OldStore").GetString();
                 string NewStore = data.GetProperty("NewStore").GetString();
                 string RegAcNo = data.GetProperty("RegAcNo").GetString();
-
+                string Std = data.GetProperty("Std").GetString();
                 string conStr = GlobalClass.GetSqlConnectionString(db);
-                //SqlConnection con = new SqlConnection(conStr);
-                //string OldStore_ = OldStore.Replace("^", "/").Replace("§", "+");
-                //string NewStore_ = NewStore.Replace("^", "/").Replace("§", "+");
+
+                using SqlConnection con_ = new SqlConnection(conStr);
+                int Upd_AID = await GlobalClass.ExecuteQueryReturnIntAsync("Select Top(1) AID From TblStore  Where  Store = N'" + NewStore + "' and rKey = '" + rkey + "'", con_);
+                if (Upd_AID != 0)
+                {
+                    return Ok(new
+                    {
+                        message = "နာမည်တူရှိနေပါသည်။",
+                        sqlite = "",
+                        std = 1
+                    });
+                }
 
                 DataTable dt = new DataTable();
-
                 using (SqlConnection con = new SqlConnection(conStr))
                 using (SqlCommand cmd = new SqlCommand("sp_UpdateStore", con))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    // 🔹 Strong typed parameters (recommended)
                     cmd.Parameters.Add("@rKey", SqlDbType.NVarChar).Value = rkey;
                     cmd.Parameters.Add("@OldStore", SqlDbType.NVarChar).Value = OldStore;
                     cmd.Parameters.Add("@NewStore", SqlDbType.NVarChar).Value = NewStore;
@@ -1078,7 +1452,25 @@ namespace ExMPosApi.Controllers
                         da.Fill(dt);
                     }
                 }
-                return Ok(GlobalClass. DataTableToJSONWithJSONNet(dt));
+                //New
+                //string sqliteqry = "";  
+                    //Dim Std As String = GetID_to_String_off("SELECT AID FROM TblStore  WHERE Store = '" & OldStore.Text & "' LIMIT 1")
+
+                    //sqliteqry = "Update TblStore Set Store = '" + NewStore + "' Where AID = '" + Std + "';" +
+                    //     "Update TblCounterInOut Set Store = '" + NewStore + "' Where Store = '" + OldStore + "';" +
+                    //     "Update TblCtrBlc Set Store = '" + NewStore + "' Where Store = '" + OldStore + "';" +
+                    //    "Update TblPurchasePrice Set Store = '" + NewStore + "' Where Store = '" + OldStore + "';" +
+                    //    "Update TblSOpening Set Store = '" + NewStore + "' Where Store = '" + OldStore + "';" +
+                    //     "Update TblSSaveDraft Set Store = '" + NewStore + "' Where Store = '" + OldStore + "';" +
+                    //     "Update TblStock Set Store = '" + NewStore + "' Where Store = '" + OldStore + "';";
+
+                //Store Update ကို ချွင်းချက် အနေနဲ့ frontend မှာ ပြန်ရေးရမယ်
+                string json = GlobalClass.getSendJsonDate(rkey,    "TblStore",    "UPDATE",    where: new { AID = Convert.ToInt64(Std), Store = OldStore },
+    data: new { Store = NewStore });
+                await GlobalClass.SendSqliteCommandAsync(stockHub, db, rkey, RegAcNo, "StoreRename", json);
+
+                //End
+                return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
             }
             catch (Exception ex)
             {
@@ -1087,9 +1479,41 @@ namespace ExMPosApi.Controllers
             }
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{qy}")]
-        //[HttpGet]
-        //public IActionResult getStock(string SrvName, string SrvPwd, string dbName, string rkey, string qy)
+        //[HttpPost("[action]/{db}")]
+        // public IActionResult UpdateStoreProcedure(string db, [FromBody] JsonElement data)
+        // {
+        //     try
+        //     {
+        //         string rkey = data.GetProperty("rkey").GetString();
+        //         string OldStore = data.GetProperty("OldStore").GetString();
+        //         string NewStore = data.GetProperty("NewStore").GetString();
+        //         string RegAcNo = data.GetProperty("RegAcNo").GetString();
+
+        //         string conStr = GlobalClass.GetSqlConnectionString(db);
+        //         DataTable dt = new DataTable();
+        //         using (SqlConnection con = new SqlConnection(conStr))
+        //         using (SqlCommand cmd = new SqlCommand("sp_UpdateStore", con))
+        //         {
+        //             cmd.CommandType = CommandType.StoredProcedure;
+        //             cmd.Parameters.Add("@rKey", SqlDbType.NVarChar).Value = rkey;
+        //             cmd.Parameters.Add("@OldStore", SqlDbType.NVarChar).Value = OldStore;
+        //             cmd.Parameters.Add("@NewStore", SqlDbType.NVarChar).Value = NewStore;
+        //             cmd.Parameters.Add("@RegAcNo", SqlDbType.NVarChar).Value = RegAcNo;
+        //             using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+        //             {
+        //                 da.Fill(dt);
+        //             }
+        //         }
+        //         return Ok(GlobalClass. DataTableToJSONWithJSONNet(dt));
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         // 🔥 never return null in API
+        //         return Ok("[]");
+        //     }
+        // }
+
+
         [HttpPost("[action]/{db}")]
         public IActionResult getStock(string db, [FromBody] JsonElement data)
         {
@@ -1111,9 +1535,7 @@ namespace ExMPosApi.Controllers
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{Catg}/{Store}/{RegAcNo}/{Amount}")]
-        //[HttpGet]
-        //public IActionResult UpdatePricePurchaseListByPer(string SrvName, string SrvPwd, string dbName, string rkey, string Catg, string Store, string RegAcNo, string Amount)
+
         [HttpPost("[action]/{db}")]
         public IActionResult UpdatePricePurchaseListByPer(string db, [FromBody] JsonElement data)
         {
@@ -1163,9 +1585,7 @@ namespace ExMPosApi.Controllers
             }
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{Store}")]
-        //[HttpGet]
-        //public IActionResult ClosingShopInAdjustStock(string SrvName, string SrvPwd, string dbName, string rkey, string Store)
+
         [HttpPost("[action]/{db}")]
         public IActionResult ClosingShopInAdjustStock(string db, [FromBody] JsonElement data)
         {
@@ -1281,6 +1701,33 @@ namespace ExMPosApi.Controllers
             }
         }
 
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> getStockChanges(   string db,    [FromBody] StockChangesRequest request,    CancellationToken cancellationToken)
+        {
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.RKey) ||
+                string.IsNullOrWhiteSpace(request.Store))
+            {
+                return BadRequest("rkey and store are required.");
+            }
+            // ဒီ action ကို လက်ရှိ POS session policy နဲ့ ချိတ်ပါ။
+            // Connection မဖွင့်မီ session က ဒီ db, rKey, Store ကို
+            // အသုံးပြုခွင့်ရှိကြောင်း လက်ရှိ authorization logic က စစ်ရပါမယ်။
+
+            string conStr = GlobalClass.GetSqlConnectionString(db);
+            using var con = new SqlConnection(conStr);
+            using var cmd = new SqlCommand("dbo.usp_GetStockChanges", con);
+            cmd.CommandType = System.Data.CommandType.StoredProcedure;
+            cmd.Parameters.Add("@rKey", System.Data.SqlDbType.NVarChar, 100).Value = request.RKey;
+            cmd.Parameters.Add("@Store", System.Data.SqlDbType.NVarChar, 200).Value = request.Store;
+            cmd.Parameters.Add("@LastVersion", System.Data.SqlDbType.BigInt).Value = (object?)request.LastVersion ?? DBNull.Value;
+            await con.OpenAsync(cancellationToken);
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
+            if (result is not string json || string.IsNullOrEmpty(json))
+                return StatusCode(500, "Stock sync returned no response.");
+            return Content(json, "application/json", System.Text.Encoding.UTF8);
+        }
+
         [NonAction]
         public DataRow AdDtRow(DataRow R, int no, string abt, double amt, string store)
         {
@@ -1290,7 +1737,9 @@ namespace ExMPosApi.Controllers
             R["Amt"] = amt;
             R["Store"] = store;
             return R;
-        }
+        }    
+
+
     }
     public class RtnQtyRequest_update
     {
@@ -1302,4 +1751,10 @@ namespace ExMPosApi.Controllers
         public string QList { get; set; }
         public string IdList { get; set; }
     }
-}
+    public sealed class StockChangesRequest
+    {
+        public string RKey { get; set; } = "";
+        public string Store { get; set; } = "";
+        public long? LastVersion { get; set; }
+    }
+    }

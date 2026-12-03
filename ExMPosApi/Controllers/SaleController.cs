@@ -1,14 +1,20 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Xml.Linq;
+using static Azure.Core.HttpHeader;
 using static System.Net.Mime.MediaTypeNames;
 
 namespace ExMPosApi.Controllers
@@ -17,8 +23,9 @@ namespace ExMPosApi.Controllers
     [Route("api/[controller]")]
     public class SaleController : Controller
     {
+
         [HttpPost("[action]/{db}")]
-        public IActionResult Add_CustomerSub(string db, [FromBody] JsonElement data)
+        public async Task<IActionResult> Add_CustomerSub(string db,[FromBody] JsonElement data,[FromServices] IHubContext<StockHub> stockHub)
         {
             try
             {
@@ -36,81 +43,106 @@ namespace ExMPosApi.Controllers
                 string txtOrgName = data.GetProperty("txtOrgName").GetString();
                 string LoginUser = data.GetProperty("LoginUser").GetString();
                 string LoginDate = data.GetProperty("LoginDate").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
 
-                string sqLiteUpdate = "";
-                string M_ = "";
+                //string sqLiteUpdate = "";
+                string json = "";
+              string M_ = "";
                 //====================
-                if (AID == "") {
+                if (AID == "")
+                {
                     int ChkName = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
-                    if (ChkName > 0) {
+                    if (ChkName > 0)
+                    {
                         return Ok(new
                         {
                             message = " နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။",
                             sqlite = "",
                             std = 1
                         });
-                        //MsgBox("နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။")
-                        //txtName.Focus()
-                        //Exit Sub
-              }
+                    }
                     M_ += "IF NOT EXISTS (SELECT Top(1) CName FROM TblCProfile" +
                        " WHERE CName = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblCProfile (CName,PhNo,Address,OAmt,rKey,Remark,limitAmt,Town) values (N'"
                           + txtName + "',N'" + txtPhNo + "',N'" + txtAddress + "',N'" + SvAmt + "','" + RegKey + "',N'" + txtRemark + "','" +
                         (txtLAmt) + "',N'" + cboTown + "') End;";
                 }
-                else {
-                    if( txtOrgName != txtName ){
+                else
+                {
+                    if (txtOrgName != txtName)
+                    {
                         int ChkName = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
-                    if (ChkName > 0) {
+                        if (ChkName > 0)
+                        {
                             return Ok(new
                             {
                                 message = " နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။",
                                 sqlite = "",
                                 std = 1
                             });
-                            //MsgBox("နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။")
-                            //txtName.Focus()
-                            //Exit Sub
                         }
+                        M_ += "Update TblCProfile Set CName = N'" + txtName + "',PhNo = N'" + txtPhNo + "',Address = N'" +
+                               txtAddress + "',OAmt = '" + SvAmt + "',Remark = N'" + txtRemark + "',limitAmt = '" + (txtLAmt) +
+                               "',Town = N'" + cboTown + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
 
-                     M_+= "Update TblCProfile Set CName = N'" + txtName + "',PhNo = N'" + txtPhNo + "',Address = N'" +
-                            txtAddress + "',OAmt = '" + SvAmt + "',Remark = N'" + txtRemark + "',limitAmt = '" + (txtLAmt) +
-                            "',Town = N'" + cboTown + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+                        //sqLiteUpdate = "Update TblCProfile Set CName = '" + txtName + "',PhNo = '" + txtPhNo + "',Address = '" +
+                        //       txtAddress + "',OAmt = '" + SvAmt + "',Remark = '" + txtRemark + "',limitAmt = '" + (txtLAmt) +
+                        //       "',Town = '" + cboTown + "' Where AID = '" + AID + "';";
 
-                     sqLiteUpdate = "Update TblCProfile Set CName = '" + txtName + "',PhNo = '" + txtPhNo + "',Address = '" +
-                            txtAddress + "',OAmt = '" + SvAmt + "',Remark = '" + txtRemark + "',limitAmt = '" + (txtLAmt) +
-                            "',Town = '" + cboTown + "' Where AID = '" + AID + "';";
-                }  else {
+                        json = GlobalClass.getSendJsonDate(RegKey, "TblCProfile", "UPDATE", where: new { AID = AID },
+                 data: new { CName= txtName, PhNo = txtPhNo, Address = txtAddress, OAmt = SvAmt, Remark = txtRemark, limitAmt = txtLAmt, Town = cboTown });
+                    }
+                    else
+                    {
 
-                  M_+= "Update TblCProfile Set PhNo = N'" + txtPhNo + "',Address = N'" + txtAddress + "',OAmt = '" + SvAmt +
-                            "',Remark = N'" + txtRemark + "',limitAmt = '" + (txtLAmt) + "',Town = N'" + cboTown + "' Where AID = '" + AID +
-                            "' and rKey = '" + RegKey + "';";
+                        M_ += "Update TblCProfile Set PhNo = N'" + txtPhNo + "',Address = N'" + txtAddress + "',OAmt = '" + SvAmt +
+                                  "',Remark = N'" + txtRemark + "',limitAmt = '" + (txtLAmt) + "',Town = N'" + cboTown + "' Where AID = '" + AID +
+                                  "' and rKey = '" + RegKey + "';";
 
-                 sqLiteUpdate = "Update TblCProfile Set PhNo = '" + txtPhNo + "',Address = '" + txtAddress + "',OAmt = '" + SvAmt +
-                            "',Remark = '" + txtRemark + "',limitAmt = '" + (txtLAmt) + "',Town = '" + cboTown + "' Where AID = '" + AID + "';";
-             }
+                        //sqLiteUpdate = "Update TblCProfile Set PhNo = '" + txtPhNo + "',Address = '" + txtAddress + "',OAmt = '" + SvAmt +
+                        //           "',Remark = '" + txtRemark + "',limitAmt = '" + (txtLAmt) + "',Town = '" + cboTown + "' Where AID = '" + AID + "';";
 
-                M_ += "INSERT INTO TblLog (Action,Usr,rKey,Remark,Date,DTime) values (N'Update Customer',N'" + LoginUser + "','" + RegKey +
-                        "',N'ဝယ်သူအမည်၊ " + txtName + "','" + LoginDate + "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))));";
-        }
+                         json = GlobalClass.getSendJsonDate(RegKey, "TblCProfile", "UPDATE", where: new { AID = AID }, 
+                     data: new { PhNo = txtPhNo, Address = txtAddress, OAmt = SvAmt , Remark = txtRemark, limitAmt = txtLAmt, Town = cboTown });
+                    }
+
+                    M_ += "INSERT INTO TblLog (Action,Usr,rKey,Remark,Date,DTime) values (N'Update Customer',N'" + LoginUser + "','" + RegKey +
+                            "',N'ဝယ်သူအမည်၊ " + txtName + "','" + LoginDate + "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))));";
+                }
                 //===================
                 if (GlobalClass.ExecuteNonQuery(M_, con))
                 {
-                    //=============
+                    //string quyType = "CustomerUpdate";
                     if (AID == "")
                     {
-                        int NewAID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
-                        sqLiteUpdate = "INSERT INTO  TblCProfile (AID,CName,PhNo,Address,OAmt,limitAmt,Town) values ('" + NewAID + "','" +
-                            txtName + "','" + txtPhNo + "','" + txtAddress + "','" + SvAmt + "','" +
-                            (txtLAmt) + "','" + cboTown + "');";
+                        int NewAID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + (RegKey) + "'", con);
+                        if (NewAID > 0)
+                        {
+                            //sqLiteUpdate = "INSERT INTO TblCProfile (AID,CName,PhNo,Address,OAmt,limitAmt,Town) SELECT '" + NewAID + "','" +
+                            //    txtName + "','" + txtPhNo + "','" + txtAddress + "','" + SvAmt + "','" + txtLAmt + "','" + cboTown + "' " +
+                            //    "WHERE NOT EXISTS " + "(SELECT 1 FROM TblCProfile " + "WHERE AID = '" + NewAID + "');";
+                            var saved = new 
+                            {
+                                AID = NewAID,
+                                CName = txtName,
+                                PhNo = txtPhNo,
+                                Address = txtAddress,
+                                OAmt = SvAmt,
+                                limitAmt = txtLAmt,
+                                Town = cboTown
+                            };
+                             json = GlobalClass.getSendJsonDate(RegKey, "TblCProfile", "INSERT", data: saved);
+   
+                        }                   
                     }
+                    // SignalR - Send SQLite Raw Query
+                 await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "CustomerInsert", json);
+
                     return Ok(new
                     {
                         message = " Save Complete",
-                        sqlite = sqLiteUpdate,
+                        sqlite = "",
                         std = 0
                     });
-                    //=============
                 }
                 else
                 {
@@ -120,14 +152,131 @@ namespace ExMPosApi.Controllers
                         sqlite = "",
                         std = 1
                     });
-                }
+                }            
             }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message, std = -1 });
             }
-
         }
+        //[HttpPost("[action]/{db}")]
+        //public IActionResult Add_CustomerSub(string db, [FromBody] JsonElement data)
+        //{
+        //    try
+        //    {
+        //        string conStr = GlobalClass.GetSqlConnectionString(db);
+        //        using SqlConnection con = new SqlConnection(conStr);
+        //        string AID = data.GetProperty("AID").GetString();
+        //        string txtName = data.GetProperty("txtName").GetString();
+        //        string RegKey = data.GetProperty("RegKey").GetString();
+        //        string txtPhNo = data.GetProperty("txtPhNo").GetString();
+        //        string txtAddress = data.GetProperty("txtAddress").GetString();
+        //        string SvAmt = data.GetProperty("SvAmt").GetString();
+        //        string txtLAmt = data.GetProperty("txtLAmt").GetString();
+        //        string txtRemark = data.GetProperty("txtRemark").GetString();
+        //        string cboTown = data.GetProperty("cboTown").GetString();
+        //        string txtOrgName = data.GetProperty("txtOrgName").GetString();
+        //        string LoginUser = data.GetProperty("LoginUser").GetString();
+        //        string LoginDate = data.GetProperty("LoginDate").GetString();
+
+        //        string sqLiteUpdate = "";
+        //        string M_ = "";
+        //        ====================
+        //        if (AID == "")
+        //        {
+        //            int ChkName = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
+        //            if (ChkName > 0)
+        //            {
+        //                return Ok(new
+        //                {
+        //                    message = " နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။",
+        //                    sqlite = "",
+        //                    std = 1
+        //                });
+        //                MsgBox("နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။")
+        //                txtName.Focus()
+        //                Exit Sub
+        //      }
+        //            M_ += "IF NOT EXISTS (SELECT Top(1) CName FROM TblCProfile" +
+        //               " WHERE CName = N'" + txtName + "' AND rKey= '" + RegKey + "') BEGIN INSERT INTO TblCProfile (CName,PhNo,Address,OAmt,rKey,Remark,limitAmt,Town) values (N'"
+        //                  + txtName + "',N'" + txtPhNo + "',N'" + txtAddress + "',N'" + SvAmt + "','" + RegKey + "',N'" + txtRemark + "','" +
+        //                (txtLAmt) + "',N'" + cboTown + "') End;";
+        //        }
+        //        else
+        //        {
+        //            if (txtOrgName != txtName)
+        //            {
+        //                int ChkName = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
+        //                if (ChkName > 0)
+        //                {
+        //                    return Ok(new
+        //                    {
+        //                        message = " နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။",
+        //                        sqlite = "",
+        //                        std = 1
+        //                    });
+        //                    MsgBox("နာမည်တူရှိနေပါသည် အခြားအမည်း ထည့်ပါ။")
+        //                        txtName.Focus()
+        //                        Exit Sub
+        //                    }
+
+        //                M_ += "Update TblCProfile Set CName = N'" + txtName + "',PhNo = N'" + txtPhNo + "',Address = N'" +
+        //                       txtAddress + "',OAmt = '" + SvAmt + "',Remark = N'" + txtRemark + "',limitAmt = '" + (txtLAmt) +
+        //                       "',Town = N'" + cboTown + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+
+        //                sqLiteUpdate = "Update TblCProfile Set CName = '" + txtName + "',PhNo = '" + txtPhNo + "',Address = '" +
+        //                       txtAddress + "',OAmt = '" + SvAmt + "',Remark = '" + txtRemark + "',limitAmt = '" + (txtLAmt) +
+        //                       "',Town = '" + cboTown + "' Where AID = '" + AID + "';";
+        //            }
+        //            else
+        //            {
+
+        //                M_ += "Update TblCProfile Set PhNo = N'" + txtPhNo + "',Address = N'" + txtAddress + "',OAmt = '" + SvAmt +
+        //                          "',Remark = N'" + txtRemark + "',limitAmt = '" + (txtLAmt) + "',Town = N'" + cboTown + "' Where AID = '" + AID +
+        //                          "' and rKey = '" + RegKey + "';";
+
+        //                sqLiteUpdate = "Update TblCProfile Set PhNo = '" + txtPhNo + "',Address = '" + txtAddress + "',OAmt = '" + SvAmt +
+        //                           "',Remark = '" + txtRemark + "',limitAmt = '" + (txtLAmt) + "',Town = '" + cboTown + "' Where AID = '" + AID + "';";
+        //            }
+
+        //            M_ += "INSERT INTO TblLog (Action,Usr,rKey,Remark,Date,DTime) values (N'Update Customer',N'" + LoginUser + "','" + RegKey +
+        //                    "',N'ဝယ်သူအမည်၊ " + txtName + "','" + LoginDate + "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))));";
+        //        }
+        //        ===================
+        //        if (GlobalClass.ExecuteNonQuery(M_, con))
+        //        {
+        //            =============
+        //            if (AID == "")
+        //            {
+        //                int NewAID = GlobalClass.ExecuteQueryReturnInt("Select Top(1) AID From TblCProfile Where CName = N'" + txtName + "' and rKey = '" + RegKey + "'", con);
+        //                sqLiteUpdate = "INSERT INTO  TblCProfile (AID,CName,PhNo,Address,OAmt,limitAmt,Town) values ('" + NewAID + "','" +
+        //                    txtName + "','" + txtPhNo + "','" + txtAddress + "','" + SvAmt + "','" +
+        //                    (txtLAmt) + "','" + cboTown + "');";
+        //            }
+        //            return Ok(new
+        //            {
+        //                message = " Save Complete",
+        //                sqlite = sqLiteUpdate,
+        //                std = 0
+        //            });
+        //            =============
+        //        }
+        //        else
+        //        {
+        //            return Ok(new
+        //            {
+        //                message = " Fail!",
+        //                sqlite = "",
+        //                std = 1
+        //            });
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return BadRequest(new { message = ex.Message, std = -1 });
+        //    }
+
+        //}
 
         [HttpPost("[action]/{db}")]
         public IActionResult GetCustomerProfile(string db, [FromBody] JsonElement data)
@@ -150,6 +299,73 @@ namespace ExMPosApi.Controllers
             }
         }
 
+        [HttpPost("[action]/{db}")]
+        public async Task<IActionResult> Del_Profile_Customer(string db, [FromBody] JsonElement data, [FromServices] IHubContext<StockHub> stockHub)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+
+                string AID = data.GetProperty("AID").GetString();
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string LoginUser = data.GetProperty("LoginUser").GetString();
+                string LoginDate = data.GetProperty("LoginDate").GetString();
+                string CustName = data.GetProperty("CustName").GetString();
+                string RegAcNo = data.GetProperty("RegAcNo").GetString();
+
+                //string sqliteqry = "";
+                //===============================
+                string QQ = "((ISNULL((Select  Sum(((D.Price - ISNULL(Discount,0)) * D.Qty)) As Amt" +
+             " from TblSale As D where D.CID = S.AID and rKey = '" + RegKey + "' Group By D.CID),0) + S.OAmt) " +
+                      " - ISNULL((Select Sum((InAmt  + DisAmt) - OutAmt) from TblBalance As D1 where D1.CAID = S.AID and rKey = '" + RegKey + "' Group By D1.CAID),0)) As Balance";
+                string qry = "Select " + QQ + " from TblCProfile As S Where rKey = '" + RegKey + "' and AID = N'" + AID + "'";
+                double Amt_ = GlobalClass.ExecuteQueryReturnDouble(qry, con);
+                if (Amt_ == 0)
+                {
+                    string log_ = "INSERT INTO TblLog (Action,Date,DTime,Usr,rKey,Remark) values (N'Delete Customer','" + LoginDate + "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))),N'" +
+                        LoginUser + "','" + RegKey + "',N'ဝယ်သူအမည်၊ " + CustName + "');";
+                    string exQry = "Delete from TblCProfile Where AID = '" + AID + "' and rKey = '" + RegKey + "';" + log_;
+                    //sqliteqry += "Delete from TblCProfile Where AID = '" + AID + "';";
+                    if (GlobalClass.ExecuteNonQuery(exQry, con))
+                    {
+                        string json = GlobalClass.getSendJsonDate(RegKey, "TblCProfile", "DELETE", where: new { AID = AID });
+                         await GlobalClass.SendSqliteCommandAsync(stockHub, db, RegKey, RegAcNo, "CustomerDelete", json);
+                        return Ok(new
+                        {
+                            message = "Delete Complete",
+                            std = 0
+                        });
+                    }
+                    else
+                    {
+                        return Ok(new
+                        {
+                            message = "Fail",
+                            std = 1
+                        });
+                    }
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = "ငွေလက်ကျန် (" + Amt_.ToString() + ") ရှိနေသဖြင့် ဖျက်မရပါ!",
+                        std = -2
+                    });
+                }
+
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1
+                });
+            }
+        }
+/*
         [HttpPost("[action]/{db}")]
         public IActionResult Del_Profile_Customer(string db, [FromBody] JsonElement data)
         {
@@ -213,7 +429,7 @@ namespace ExMPosApi.Controllers
                 });
             }
         }
-
+        */
         [HttpPost("[action]/{db}")]
         public IActionResult GetSaleVrForReprint(string db, [FromBody] JsonElement data)
         {

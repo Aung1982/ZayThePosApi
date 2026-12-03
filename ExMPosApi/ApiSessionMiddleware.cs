@@ -15,6 +15,8 @@ namespace ExMPosApi
 
         public async Task InvokeAsync(HttpContext context, ApiSessionManager sessions, PosSessionPolicy policy)
         {
+            System.Diagnostics.Debug.WriteLine($"{GetType().Name} | {context.TraceIdentifier} | {context.Request.Method} {context.Request.Path}");
+            System.Diagnostics.Debug.WriteLine($"{GetType().Name} | {context.TraceIdentifier} | {context.Request.Method} {context.Request.Path}");
             if (HttpMethods.IsOptions(context.Request.Method))
             {
                 await _next(context);
@@ -24,6 +26,7 @@ namespace ExMPosApi
             var action = endpoint?.Metadata.GetMetadata<ControllerActionDescriptor>();
             bool isApi = action != null || context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
             bool restricted = policy.RestrictApi && isApi;
+            
             var kind = PosApiAccess.Classify(action, policy.FullBusinessApis);
 
             if (restricted && kind == PosApiKind.Login && HttpMethods.IsPost(context.Request.Method))
