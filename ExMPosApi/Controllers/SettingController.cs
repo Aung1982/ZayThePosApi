@@ -248,10 +248,28 @@ namespace ExMPosApi.Controllers
         public IActionResult GetSpEdit(string db, [FromBody] JsonElement data)
         {
             string RegKey = data.GetProperty("RegKey").GetString();
-            string Qury = data.GetProperty("Qury").GetString();
+            //string Qury = data.GetProperty("Qury").GetString();
+            string DoAction = data.GetProperty("DoAction").GetString();
+
+            const string selectRow = "SELECT ROW_NUMBER() OVER (ORDER BY AID ASC) AS [Row], ";
+            const string byRegKey = " WHERE rKey = @RegKey";
+
+            string Rnt = DoAction switch
+            {
+                "Store" => selectRow + "Store AS gName, AID, rKey FROM TblStore" + byRegKey,
+                "Counter" => selectRow + "Counter AS gName, AID, rKey FROM TblCounter" + byRegKey,
+                "Catg" => selectRow + "Catg AS gName, AID, rKey FROM TblCatg" + byRegKey,
+                "Unit" => selectRow + "UName AS gName, AID, rKey FROM TblUnit" + byRegKey + " AND Std <> 'pk'",
+                "UnitPk" => selectRow + "UName AS gName, AID, rKey FROM TblUnit" + byRegKey + " AND Std = 'pk'",
+                "Service" => selectRow + "SName AS gName, Price, UName, AID, rKey FROM TblServices" + byRegKey,
+                "Bank" => selectRow + "BName AS gName, OAmt AS Price, AccNo AS UName, AID, rKey FROM TblBankAcc" + byRegKey,
+                "SPName" => selectRow + "SPName AS gName, AID, rKey FROM TblSaleInSP" + byRegKey,
+                _ => string.Empty
+            };
+
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);          
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(Qury, con)));
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(Rnt, con)));
         }
 
         [HttpPost("[action]/{db}")]
@@ -904,12 +922,22 @@ namespace ExMPosApi.Controllers
                 string RegKey = data.GetProperty("RegKey").GetString();
                 string txtSDate = data.GetProperty("txtSDate").GetString();
                 string txtEDate = data.GetProperty("txtEDate").GetString();
-                string adding = data.GetProperty("adding").GetString();
+                string FindClm = data.GetProperty("FindClm").GetString();
+                string FindDta = data.GetProperty("FindDta").GetString();
 
                 string wtr = " Where IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "' and rKey = '" + RegKey + "'";
-                    if (adding != "") wtr += adding;
+                    //if (adding != "") wtr += adding;
 
-                string A1 = "(Select Top(1) IDate From TblCounterInOut As D Where D.rKey = S.rKey and D.Ctr_Section_AID = S.Ctr_Section_AID) As IDate,";
+                string m_ = FindClm switch
+                {
+                    "ဆိုင်/ဆိုင်ခွဲ" => " AND Store = @filterValue",
+                    "ကောင်တာ" => " AND CtrName = @filterValue",
+                    "အသုံးပြုသူ" => " AND CasName = @filterValue",
+                    _ => string.Empty
+                };
+                wtr += m_;
+
+    string A1 = "(Select Top(1) IDate From TblCounterInOut As D Where D.rKey = S.rKey and D.Ctr_Section_AID = S.Ctr_Section_AID) As IDate,";
                 string A2 = "(Select Top(1) LoginTime From TblCounterInOut As D Where D.rKey = S.rKey and D.Ctr_Section_AID = S.Ctr_Section_AID  and LoginTime IS NOT NULL and LoginTime !='') As LoginTime,";
                 string A3 = "(Select Top(1) LogoutTime From TblCounterInOut As D Where D.rKey = S.rKey and D.Ctr_Section_AID = S.Ctr_Section_AID  and LogoutTime IS NOT NULL and LogoutTime !='') As LogoutTime,";
                 string A4 = "(Select Top(1) Store From TblCounterInOut As D Where D.rKey = S.rKey and D.Ctr_Section_AID = S.Ctr_Section_AID) As Store,";
@@ -937,9 +965,19 @@ namespace ExMPosApi.Controllers
                 string RegKey = data.GetProperty("RegKey").GetString();
                 string txtSDate = data.GetProperty("txtSDate").GetString();
                 string txtEDate = data.GetProperty("txtEDate").GetString();
-                string adding = data.GetProperty("adding").GetString();
+                string Bank = data.GetProperty("Bank").GetString();
+                string Store = data.GetProperty("Store").GetString();
                 string wtr = " Where IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "' and rKey = '" + RegKey + "'";
-                if (adding != "") wtr += adding;
+                //if (adding != "") wtr += adding;
+                        if (!string.IsNullOrEmpty(Bank))
+                {
+                    wtr += " AND CashType = N'" + Bank + "'";               
+                }
+
+                if (!string.IsNullOrEmpty(Store))
+                {
+                    wtr += " AND Store = N'" + Store + "";
+                }
 
                 //  ReportBank(" Where IDate BETWEEN '" & txtSDate.Text & "' AND '" & txtEDate.Text & "' and rKey = '" & RegKey & "'" & Bk)'
                 string BName = "ISNULL((Select Top(1) BName From TblBankAcc As S Where S.AccNo = D.CashType),'') As BName,";
