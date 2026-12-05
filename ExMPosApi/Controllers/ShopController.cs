@@ -5,6 +5,7 @@ using System;
 using System.Data;
 using System.Diagnostics.Metrics;
 using System.Text.Json;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace ExMPosApi.Controllers
 {
@@ -144,46 +145,46 @@ namespace ExMPosApi.Controllers
             }
         }
 
-        [HttpPost("[action]/{db}")]
-        public IActionResult DoExecuteQuery(string db, [FromBody] JsonElement data)
-        {
-            try
-            {
-                string conStr = GlobalClass.GetSqlConnectionString(db);
-                using SqlConnection con = new SqlConnection(conStr);
-                string SqlQuy = data.GetProperty("SqlQuy").GetString();             
-                DataTable dt = new DataTable();
-                bool CompleteStd = true;
-                if (SqlQuy != "")
-                {
-                    CompleteStd = (GlobalClass.ExecuteNonQuery(SqlQuy, con));
-                }
-                if (CompleteStd)
-                {
-                    return Ok(new
-                    {
-                        message = "Save Complete",
-                        std = 0,
-                    });
-                }
-                else
-                {
-                    return Ok(new
-                    {
-                        message = "Fails, (Barcode, အမည်ကို ပြန်စစ်ပါ)",
-                        std = 1,
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new
-                {
-                    message = ex.Message,
-                    std = -1,
-                });
-            }
-        }
+        //[HttpPost("[action]/{db}")]
+        //public IActionResult DoExecuteQuery(string db, [FromBody] JsonElement data)
+        //{
+        //    try
+        //    {
+        //        string conStr = GlobalClass.GetSqlConnectionString(db);
+        //        using SqlConnection con = new SqlConnection(conStr);
+        //        string SqlQuy = data.GetProperty("SqlQuy").GetString();             
+        //        DataTable dt = new DataTable();
+        //        bool CompleteStd = true;
+        //        if (SqlQuy != "")
+        //        {
+        //            CompleteStd = (GlobalClass.ExecuteNonQuery(SqlQuy, con));
+        //        }
+        //        if (CompleteStd)
+        //        {
+        //            return Ok(new
+        //            {
+        //                message = "Save Complete",
+        //                std = 0,
+        //            });
+        //        }
+        //        else
+        //        {
+        //            return Ok(new
+        //            {
+        //                message = "Fails, (Barcode, အမည်ကို ပြန်စစ်ပါ)",
+        //                std = 1,
+        //            });
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return BadRequest(new
+        //        {
+        //            message = ex.Message,
+        //            std = -1,
+        //        });
+        //    }
+        //}
 
         [HttpPost("[action]/{db}")]
         public IActionResult DoChangeAccPwd(string db, [FromBody] JsonElement data)
@@ -407,22 +408,102 @@ namespace ExMPosApi.Controllers
             }
         }
 
-         [HttpPost("[action]/{db}")]
+        [HttpPost("[action]/{db}")]
+        public IActionResult DoLoginUserStdV2(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string UsrName = data.GetProperty("UsrName").GetString();
+                string Pwd = data.GetProperty("Pwd").GetString();
+                string GuidString = data.GetProperty("GuidString").GetString();
+                string CounterName = data.GetProperty("CounterName").GetString();
+
+                string CtrStd = "";
+                string msg = "";
+                int ChkOld = GlobalClass.ExecuteQueryReturnInt("Select AID  from TblLogin Where UserName = N'" + UsrName + "'  and PWD = N'" + Pwd + "' and rKey = '" + RegKey + "'", con);
+                if (ChkOld > 0)
+                {
+                    string M_ = "Select Top(1) AID,Mac,ISNULL(LogInStd,0) As LogInStd From TblCounter Where Counter = N'" + CounterName + "' and rKey = '" + RegKey + "'";
+                    var result = GlobalClass.GetStringTo3Val(M_, con);
+                    string AID = result[0];
+                    string Mac = result[1];
+                    string LogInStd = result[2];
+                    if (AID != "0")
+                    {
+                        string upd = AID; // "Update TblCounter Set LogInStd ='1',Mac = N'" + GuidString + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+                        if (LogInStd == "1")
+                        {
+                            if (Mac != GuidString)
+                            {
+                                CtrStd = "";
+                                msg = "ok!";
+                            }
+                            else
+                            {
+                                CtrStd = upd;
+                            }
+                        }
+                        else
+                        {
+                            CtrStd = upd;
+                        }
+                    }
+                    else
+                    {
+                        msg = "ကောင်တာအမည်မှားနေသည် Login ပြန်ဝင်ပါ။";
+                        CtrStd = "";
+                    }
+                    //============
+                    return Ok(new
+                    {
+                        std = 0,
+                        message = msg,
+                        qry = CtrStd
+                    });
+                    //============
+                }
+
+                else
+                {
+                    return Ok(new
+                    {
+                        std = 1,
+                        message = "Wrong password!",
+                        qry = ""
+                    });
+                }
+            }
+
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1,
+                });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
         public IActionResult DoAccountLogin(string db, [FromBody] JsonElement data)
         {
             try
             {
-      /*          Dim UpdSql As String = "Update TblAccount Set LogInStd_79 = '1'" & UpdMac & ",RegPhNo1 = '" & RegPhNo & "',RegPhNo2 = '" & RegPhNo2 &
-             "',Device=N'Pc',SF_Version = N'" & Using_SF_Version & "' Where AID = '" & dt.Rows(0).Item("AID").ToString() & "' and rKey = '" & RegKey & "';"
-                UpdSql = UpdSql & "INSERT INTO TblLog (Action,Date,DTime,Usr,rKey,Remark) values (N'Login Account','" & LoginDate & "','" & Now.TimeOfDay().ToString() &
-                "',N'" & txtUName.Text & "','" & RegKey & "',N'" & txtUName.Text & "');"
-                UpdSql = UpdSql & "IF NOT EXISTS (SELECT Top(1) OutAmt FROM TblTopup"
-                UpdSql = UpdSql & " WHERE IDate = { fn CURDATE() } AND rKey= '" & RegKey & "' and AccNo = N'" & txtUName.Text &
-                 "') BEGIN INSERT INTO TblTopup (IDate,InAmt,OutAmt,AccNo,Abt,Remark,rKey) values ({ fn CURDATE() }"
-                UpdSql = UpdSql & ",'0','0',N'" & txtUName.Text & "',N'နေ့စဉ်အသုံးပြုခြင်း','','" & RegKey & "') End;"
-                UpdSql = UpdSql & "Delete From TblNoti WHERE SysDate < DATEADD(hour, - 24, GETDATE()) and rKey = '" & RegKey & "';"
-                UpdSql = UpdSql & "Delete From TblStockUpd Where AcNo = '" & txtUName.Text & "' and rKey = '" & RegKey & "';" 'Update လုပ်တဲ့အခါဖျက်ရန်
-                    */
+                /*          Dim UpdSql As String = "Update TblAccount Set LogInStd_79 = '1'" & UpdMac & ",RegPhNo1 = '" & RegPhNo & "',RegPhNo2 = '" & RegPhNo2 &
+                       "',Device=N'Pc',SF_Version = N'" & Using_SF_Version & "' Where AID = '" & dt.Rows(0).Item("AID").ToString() & "' and rKey = '" & RegKey & "';"
+                          UpdSql = UpdSql & "INSERT INTO TblLog (Action,Date,DTime,Usr,rKey,Remark) values (N'Login Account','" & LoginDate & "','" & Now.TimeOfDay().ToString() &
+                          "',N'" & txtUName.Text & "','" & RegKey & "',N'" & txtUName.Text & "');"
+                          UpdSql = UpdSql & "IF NOT EXISTS (SELECT Top(1) OutAmt FROM TblTopup"
+                          UpdSql = UpdSql & " WHERE IDate = { fn CURDATE() } AND rKey= '" & RegKey & "' and AccNo = N'" & txtUName.Text &
+                           "') BEGIN INSERT INTO TblTopup (IDate,InAmt,OutAmt,AccNo,Abt,Remark,rKey) values ({ fn CURDATE() }"
+                          UpdSql = UpdSql & ",'0','0',N'" & txtUName.Text & "',N'နေ့စဉ်အသုံးပြုခြင်း','','" & RegKey & "') End;"
+                          UpdSql = UpdSql & "Delete From TblNoti WHERE SysDate < DATEADD(hour, - 24, GETDATE()) and rKey = '" & RegKey & "';"
+                          UpdSql = UpdSql & "Delete From TblStockUpd Where AcNo = '" & txtUName.Text & "' and rKey = '" & RegKey & "';" 'Update လုပ်တဲ့အခါဖျက်ရန်
+                              */
                 string conStr = GlobalClass.GetSqlConnectionString(db);
                 using SqlConnection con = new SqlConnection(conStr);
                 string RegKey = data.GetProperty("rkey").GetString();
@@ -444,9 +525,64 @@ namespace ExMPosApi.Controllers
                  "') BEGIN INSERT INTO TblTopup (IDate,InAmt,OutAmt,AccNo,Abt,Remark,rKey) values ({ fn CURDATE() }" +
                  ",'0','0',N'" + txtUName + "',N'နေ့စဉ်အသုံးပြုခြင်း','','" + RegKey + "') End;" +
                   "Delete From TblNoti WHERE SysDate < DATEADD(hour, - 24, GETDATE()) and rKey = '" + RegKey + "';" +
-              "Delete From TblStockUpd Where AcNo = '" + txtUName + "' and rKey = '" + RegKey + "';";           
+              "Delete From TblStockUpd Where AcNo = '" + txtUName + "' and rKey = '" + RegKey + "';";
 
-                bool CompleteStd =  (GlobalClass.ExecuteNonQuery(UpdSql, con));
+                bool CompleteStd = (GlobalClass.ExecuteNonQuery(UpdSql, con));
+                if (CompleteStd)
+                {
+                    return Ok(new
+                    {
+                        message = "Login Complete",
+                        std = 0,
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = "LoginFails!",
+                        std = 1,
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1,
+                });
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public IActionResult DoStoreLogin(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string LoginDate = data.GetProperty("LoginDate").GetString();
+                string LoginUser = data.GetProperty("LoginUser").GetString();
+                string Ctr_ = data.GetProperty("Ctr_").GetString();
+                string St_BackDateSale = data.GetProperty("St_BackDateSale").GetString();
+                string St_ = data.GetProperty("St_").GetString();
+                string GuidString = data.GetProperty("GuidString").GetString();
+                string AID = data.GetProperty("AID").GetString();
+                string TodayDate = data.GetProperty("TodayDate").GetString();
+                // "Update TblCounter Set LogInStd ='1',Mac = N'" + GuidString + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+      
+              string  Sq = "INSERT INTO TblLog (Action,Date,DTime,Usr,rKey,Remark) values (N'Login Cashier','" + LoginDate +
+                    "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))),N'" + LoginUser + "','" + RegKey + "',N'" + Ctr_ + "');";
+                        if (St_BackDateSale == "1")
+                        {
+                            Sq = Sq + "Update TblStore Set StoreDate = '" + TodayDate + "',StartNum = '0' Where  rKey = '" + RegKey + "' and Store = N'" + St_ + "';";
+                        }
+                        if(AID != "0") Sq = Sq + "Update TblCounter Set LogInStd ='1',Mac = N'" + GuidString + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+        
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);       
+
+                bool CompleteStd =  (GlobalClass.ExecuteNonQuery(Sq, con));
     if (CompleteStd)
                 {
                     return Ok(new
@@ -474,6 +610,54 @@ namespace ExMPosApi.Controllers
             }
         }
 
+        [HttpPost("[action]/{db}")]
+        public IActionResult DoStoreLoginFromShopOpen(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string LoginUser = data.GetProperty("LoginUser").GetString();
+                string Ctr_ = data.GetProperty("Ctr_").GetString();
+                string St_ = data.GetProperty("St_").GetString();
+                string txtDate = data.GetProperty("txtDate").GetString();
+                string txtPrDefine = data.GetProperty("txtPrDefine").GetString();
+                string GuidString = data.GetProperty("GuidString").GetString();
+                string AID = data.GetProperty("AID").GetString();
+                string Sq  = "Update TblStore Set StoreStd = 1,StoreDate = '" + txtDate + "',StartVrNo = N'" + txtPrDefine +
+                    "',StartNum = 0 where rKey = '" + RegKey + "' and Store = N'" + St_ + "';";
+                       Sq = Sq + "INSERT INTO TblLog (Action,Date,DTime,Usr,rKey,Remark) values (N'Login Cashier and Shop Opening','" + txtDate +
+                    "',(CONVERT([varchar](8),dateadd(minute,(-30),getdate()),(108))),N'" + LoginUser + "','" + RegKey + "',N'" + Ctr_ + ", Store: " + St_ + "');";
+                if (AID != "0") Sq = Sq + "Update TblCounter Set LogInStd ='1',Mac = N'" + GuidString + "' Where AID = '" + AID + "' and rKey = '" + RegKey + "';";
+
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                bool CompleteStd = (GlobalClass.ExecuteNonQuery(Sq, con));
+                if (CompleteStd)
+                {
+                    return Ok(new
+                    {
+                        message = "Login Complete",
+                        std = 0,
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        message = "LoginFails!",
+                        std = 1,
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1,
+                });
+            }
+        }
         [HttpPost("[action]/{db}")]
         public IActionResult DoNewUsr(string db, [FromBody] JsonElement data)
         {
@@ -908,6 +1092,48 @@ namespace ExMPosApi.Controllers
             }
         }
 
+        [HttpPost("[action]/{db}")]
+        public IActionResult AddNewCounter(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string txtName = data.GetProperty("txtName").GetString();
+
+                string M_ = "IF NOT EXISTS (SELECT Top(1) Counter FROM TblCounter" +
+        " WHERE Counter = N'" + txtName + "' AND rKey= '" + RegKey +
+            "') BEGIN INSERT INTO TblCounter (Counter,LogInStd,rKey) values (N'" + txtName + "','0','" + RegKey + "') End;";
+
+                bool CompleteStd = (GlobalClass.ExecuteNonQuery(M_, con));
+                if (CompleteStd)
+                {
+                    return Ok(new
+                    {
+                        std = 0,
+                        message = "Create Complete!"
+                    });
+                }
+                else
+                {
+                    return Ok(new
+                    {
+                        std = 1,
+                        message = "Create fail!"
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    std = -1,
+                });
+            }
+        }
     }
 }
 

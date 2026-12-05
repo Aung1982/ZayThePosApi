@@ -252,7 +252,7 @@ namespace ExMPosApi.Controllers
             string DoAction = data.GetProperty("DoAction").GetString();
 
             const string selectRow = "SELECT ROW_NUMBER() OVER (ORDER BY AID ASC) AS [Row], ";
-            const string byRegKey = " WHERE rKey = @RegKey";
+             string byRegKey = " WHERE rKey = '" + RegKey + "'";
 
             string Rnt = DoAction switch
             {
@@ -1177,5 +1177,79 @@ namespace ExMPosApi.Controllers
                 return Ok("[]");
             }
         }
+
+        [HttpPost("[action]/{db}")]
+        public IActionResult GetStockAID(string db, [FromBody] JsonElement data)
+        {
+            try
+            {               
+
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string Store = data.GetProperty("Store").GetString();
+                string Catg = data.GetProperty("Catg").GetString();
+                string qry = "Select Top(1) AID From TblStock Where Store = N'" + Store + "' and Catg = N'" + Catg + "' and rKey = '" + RegKey + "'";
+                double result = GlobalClass.ExecuteQueryReturnInt(qry, con);
+                return Ok(new
+                {
+                    message = result.ToString()
+                });
+            }
+            catch
+            {
+                return Ok("");
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public IActionResult GetStockAIDByStore(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string RegKey = data.GetProperty("RegKey").GetString();
+                string ClmName = data.GetProperty("ClmName").GetString();
+                string ClmValue = data.GetProperty("ClmValue").GetString();
+                string TblName = data.GetProperty("TblName").GetString();
+                //"Select Top(1) AID From TblStock Where Store = N'" & Name_ & "' and rKey = '" & RegKey & "'"'
+                //"Select Top(1) AID From TblStock Where Catg = N'" & Name_ & "' and rKey = '" & RegKey & "'"
+                string qry = "Select Top(1) AID From " + TblName + " Where " + ClmName + " = N'" + ClmValue + "' and rKey = '" + RegKey + "'";
+                double result = GlobalClass.ExecuteQueryReturnInt(qry, con);
+                return Ok(new
+                {
+                    message = result.ToString()
+                });
+            }
+            catch
+            {
+                return Ok("");
+            }
+        }
+
+        [HttpPost("[action]/{db}")]
+        public IActionResult GetStkAdjAID(string db, [FromBody] JsonElement data)
+        {
+            try
+            {
+                string conStr = GlobalClass.GetSqlConnectionString(db);
+                using SqlConnection con = new SqlConnection(conStr);
+                string RegKey = data.GetProperty("RegKey").GetString();
+
+                string qry = "Select Top(1) AID From TblStkAdj Where rKey = '" + RegKey + "'";
+                double result = GlobalClass.ExecuteQueryReturnInt(qry, con);
+                return Ok(new
+                {
+                    message = result.ToString()
+                });
+            }
+            catch
+            {
+                return Ok("");
+            }
+        }
+
     }
 }
