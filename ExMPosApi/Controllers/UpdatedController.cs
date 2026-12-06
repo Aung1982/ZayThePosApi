@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -115,58 +116,67 @@ namespace ExMPosApi.Controllers
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{SName}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptByCust(string SrvName, string SrvPwd, string dbName, string rkey, string SName, string dt, string qy)
+ 
         [HttpPost("[action]/{db}")]
         public IActionResult RptByCust(string db, [FromBody] JsonElement data)
         {
-
-            //string q_ = qy.Replace("^", "/");
-            //string S_ = SName.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //S_ = S_.Replace("§", "+");
-
             string RegKey = data.GetProperty("RegKey").GetString();
             string SName = data.GetProperty("SName").GetString();
-            string dt = data.GetProperty("dt").GetString();
-            string qy = data.GetProperty("qy").GetString();
+            string Store = data.GetProperty("Store").GetString();
+                 string txtSDate = data.GetProperty("txtSDate").GetString();
+                 string txtEDate = data.GetProperty("txtEDate").GetString();
+                bool chkAll = data.GetProperty("chkAll").GetBoolean();
 
-            string newQy = "";
-            if (dt != "none")
+            string Sto_ = "";
+            if (Store != "") Sto_ = " and Store = N'" + Store + "'";
+            string query = " Where rKey = '" + RegKey + "'" + Sto_;
+
+            string Dte = "";
+            if (chkAll == false)
             {
-                newQy = dt.Replace("^", "/");
+                Dte = " and S.IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "'";
             }
 
             string SupName = " and (S.CID) = (Select Top(1) AID From TblCProfile Where CName = N'" + SName + "'  and rKey = '" + RegKey + "') ";
-            string sq = "Select  ROW_NUMBER() OVER(ORDER BY S.IDate ASC) AS Row,Store,IDate,VNo,Barcode,StockName,Qty,Price,(Qty * (Price - Discount)) as Total,(Qty *  Discount) as Dis from TblSale As S ";
-            sq = sq + qy + SupName + newQy + " and S.Qty <> 0";
-            //da = new SqlDataAdapter(sq + " and S.Qty <> 0", conn_hr);
-            //da.Fill(ds, "E");
-
+            string sq = "Select  ROW_NUMBER() OVER(ORDER BY S.IDate ASC) AS Row,Store,IDate,VNo,Barcode,StockName,Qty,Price,(Qty * (Price - Discount)) as Total," +
+                "(Qty *  Discount) as Dis from TblSale As S ";
+            sq = sq + query + SupName + Dte + " and S.Qty <> 0";
+ 
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
+
         }
 
          [HttpPost("[action]/{db}")]
         public IActionResult RptByCustSub(string db, [FromBody] JsonElement data)
         {
-            string RegKey = data.GetProperty("RegKey").GetString();
-            string qy = data.GetProperty("qy").GetString();
+            string RegKey = data.GetProperty("RegKey").GetString();   
+            string Store = data.GetProperty("Store").GetString();
             string SName = data.GetProperty("SName").GetString();
-            string dt = data.GetProperty("dt").GetString();
+            string txtSDate = data.GetProperty("txtSDate").GetString();
+            string txtEDate = data.GetProperty("txtEDate").GetString();
+            bool chkAll = data.GetProperty("chkAll").GetBoolean();
 
-            string newQy = "";
-            if (dt != "none")
+            string Sto_ = "";
+            if (Store != "") Sto_ = " and Store = N'" + Store + "'";
+            string wh = " Where rKey = '" + RegKey + "'" + Sto_;
+
+            string Dte = "";
+            if (chkAll == false)
             {
-                newQy = dt.Replace("^", "/");
+                Dte = " and S.IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "'";
             }
+
+            //string newQy = "";
+            //if (dt != "none")
+            //{
+            //    newQy = dt.Replace("^", "/");
+            //}
 
             string SupName = " and S.CAID = (Select Top(1) AID From TblCProfile Where CName = N'" + SName + "' and rKey = '" + RegKey + "') ";
             string sq = "Select  ROW_NUMBER() OVER(ORDER BY S.IDate ASC) AS Row,IDate,InAmt,DisAmt,Abt,Remark,Store,AID,OutAmt from TblBalance As S ";
-            sq = sq + qy + SupName + newQy + " and (InAmt > 0 or DisAmt > 0 or OutAmt > 0)";  
+            sq = sq + wh + SupName + Dte + " and (InAmt > 0 or DisAmt > 0 or OutAmt > 0)";  
 
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
@@ -177,19 +187,38 @@ namespace ExMPosApi.Controllers
         public IActionResult RptBySup(string db, [FromBody] JsonElement data)
         {
             string RegKey = data.GetProperty("RegKey").GetString();
-            string qy = data.GetProperty("qy").GetString();
             string SName = data.GetProperty("SName").GetString();
-            string dt = data.GetProperty("dt").GetString();
+            string Store = data.GetProperty("Store").GetString();
+            string txtSDate = data.GetProperty("txtSDate").GetString();
+            string txtEDate = data.GetProperty("txtEDate").GetString();
+            bool chkAll = data.GetProperty("chkAll").GetBoolean();
 
-            string newQy = "";
-            if (dt != "none")
+            string Sto_ = "";
+            if (Store != "") Sto_ = " and Store = N'" + Store + "'";
+            string wh = " Where rKey = '" + RegKey + "'" + Sto_;
+
+            string Dte = "";
+            if (chkAll == false)
             {
-                newQy = dt.Replace("^", "/");
+                Dte = " and S.IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "'";
             }
+
+
+            //string newQy = "";
+            //if (dt != "none")
+            //{
+            //    newQy = dt.Replace("^", "/");
+            //}
+
+            //Dim Sq As String = " Where rKey = '" & RegKey & "'" & Stq
+            //    Dim Dt_ As String = "none"
+            //    If chkAll.Checked = False Then
+            //        Dt_ = " and S.IDate BETWEEN '" & txtSDate.Text & "' AND '" & txtEDate.Text & "'"
+            //    End If
 
             string SupName = " and S.SID = (Select Top(1) AID From TblSProfile Where SName = N'" + SName + "'  and rKey = '" + RegKey + "') ";
             string sq = "Select  ROW_NUMBER() OVER(ORDER BY S.IDate ASC) AS Row,Store,IDate,VNo,Barcode,StockName,Qty,Price,FPrice,(Qty * Price) as Total,(Qty * ISNULL(FPrice,0)) as FTotal from TblPurchase As S ";
-            sq = sq + qy + SupName + newQy + " and S.Qty <> 0";
+            sq = sq + wh + SupName + Dte + " and S.Qty <> 0";
 
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
@@ -200,19 +229,31 @@ namespace ExMPosApi.Controllers
         public IActionResult RptBySupSub(string db, [FromBody] JsonElement data)
         {
                   string RegKey = data.GetProperty("RegKey").GetString();
-            string qy = data.GetProperty("qy").GetString();
             string SName = data.GetProperty("SName").GetString();
-            string dt = data.GetProperty("dt").GetString();
+            string Store = data.GetProperty("Store").GetString();
+            string txtSDate = data.GetProperty("txtSDate").GetString();
+            string txtEDate = data.GetProperty("txtEDate").GetString();
+            bool chkAll = data.GetProperty("chkAll").GetBoolean();
 
-            string newQy = "";
-            if (dt != "none")
+            string Sto_ = "";
+            if (Store != "") Sto_ = " and Store = N'" + Store + "'";
+            string wh = " Where rKey = '" + RegKey + "'" + Sto_;
+
+            string Dte = "";
+            if (chkAll == false)
             {
-                newQy = dt.Replace("^", "/");
+                Dte = " and S.IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "'";
             }
+
+            //string newQy = "";
+            //if (dt != "none")
+            //{
+            //    newQy = dt.Replace("^", "/");
+            //}
 
             string SupName = " and S.SAID = (Select Top(1) AID From TblSProfile Where SName = N'" + SName + "' and rKey = '" + RegKey + "') ";
             string sq = "Select  ROW_NUMBER() OVER(ORDER BY S.IDate ASC) AS Row,IDate,OutAmt,OutAmtC,DisAmt,DisAmtC,Abt,Remark,Store,AID from TblBalance As S ";
-            sq = sq + qy + SupName + newQy;         
+            sq = sq + wh + SupName + Dte;         
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
@@ -289,7 +330,6 @@ namespace ExMPosApi.Controllers
             string qry = "Select AID,UserName,Pwd,RegPhNo1,RegPhNo2,PrttStore as LoginType From TblAccount Where rKey = '" + RegKey + "'";
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));                   
         }
-
  
         [HttpPost("[action]/{db}")]
         public IActionResult RptBalance_113(string db, [FromBody] JsonElement data)
@@ -303,17 +343,15 @@ namespace ExMPosApi.Controllers
               new DataColumn("Store",typeof(string))
             });
             string regKey = data.GetProperty("RegKey").GetString();
-            string Dt = data.GetProperty("Dt").GetString();
-            string DtR = data.GetProperty("DtR").GetString();
+            string Dt1 = data.GetProperty("Dt1").GetString();
+            string Dt2 = data.GetProperty("Dt2").GetString();
             string Sstore = data.GetProperty("Sstore").GetString();
             string cury = data.GetProperty("cury").GetString();
             string St_ProfitSys = data.GetProperty("St_ProfitSys").GetString();
 
-            //string Dt = dt1.Replace("^", "/");
-            //string DtR = dt2.Replace("^", "/");
-            //string Sstore = store.Replace("^", "/");
-            //string abc_ = store.Replace("^", "/");
-            //Sstore = Sstore.Replace("§", "+");
+            string Dt  = " and IDate Between '" + Dt1 + "' and '" + Dt2 + "'";
+            string DtR = " and RDate Between '" + Dt1 + "' and '" + Dt2 + "'";
+
             string St = "";
             string Sub_Qry = "";
             string Grp_Store = "";
@@ -328,9 +366,7 @@ namespace ExMPosApi.Controllers
                 Sstore = "အားလုံး";
             }
             int i = 1;
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
+
             SqlDataAdapter da;
             DataSet ds = new DataSet();
             string conStr = GlobalClass.GetSqlConnectionString(db);
@@ -615,32 +651,59 @@ namespace ExMPosApi.Controllers
             return Ok(GlobalClass. DataTableToJSONWithJSONNet(r_dt));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptInOut(string SrvName, string SrvPwd, string dbName, string dt, string qy)
         [HttpPost("[action]/{db}")]
         public IActionResult RptInOut(string db, [FromBody] JsonElement data)
         {
-            string qy = data.GetProperty("v1").GetString();
-            string dt = data.GetProperty("dt").GetString();
+            //string qy = data.GetProperty("v1").GetString();
+            //string dt = data.GetProperty("dt").GetString();
 
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
 
+            string RegKey = data.GetProperty("RegKey").GetString();
+            string cboStore = data.GetProperty("cboStore").GetString();
+            string DoSle = data.GetProperty("DoSle").GetString();
+            string cboAbt = data.GetProperty("cboAbt").GetString();
+            string txtSDate = data.GetProperty("txtSDate").GetString();
+            string txtEDate = data.GetProperty("txtEDate").GetString();
+
+            string Sq = " Where rKey = '" + RegKey + "'";
+        if (cboStore != "") 
+        {
+            Sq = Sq + " and Store = N'" + cboStore + "'";
+        }
+ 
+        if (DoSle == "In")
+        {
+            Sq = Sq + " and (InAmt > 0)";
+        }
+        else
+        {
+            DoSle = "Out";
+            Sq = Sq + " and (OutAmt > 0 or OutAmtC > 0)";
+
+        }
+        if (cboAbt != "")
+        {
+            Sq = Sq + " and Abt = N'" + cboAbt + "'";
+        }
+        string dt = " and S.IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "'";
+
             string Sq_ = "Select ROW_NUMBER() OVER(ORDER BY S.AID ASC) AS Row,IDate,Abt,(OutAmt - DisAmt) As OAmt,(OutAmtC - DisAmtC) As OAmtC,";
-            Sq_ = Sq_ + "(InAmt - DisAmt) As IAmt,Remark,Store from TblBalance As S " + qy + dt + " and Edit_Std = '0' and SAID = '0' and CAID = '0' Order By IDate";
+            Sq_ = Sq_ + "(InAmt - DisAmt) As IAmt,Remark,Store from TblBalance As S " + Sq + dt + " and Edit_Std = '0' and SAID = '0' and CAID = '0' Order By IDate";
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(Sq_, con)));
         } 
         [HttpPost("[action]/{db}")]
         public IActionResult RptStock_V58(string db, [FromBody] JsonElement data)
         {
-            string qy = data.GetProperty("qy").GetString();
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //SqlDataAdapter da;
-            //DataSet ds = new DataSet();
+            string RegKey = data.GetProperty("rkey").GetString();
+
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
+
+            using SqlCommand cmd = new SqlCommand();
+            cmd.Connection = con;
+            var (Sq, Sq2) = BuildStockFilter(data, cmd, RegKey);
 
             string d = "ISNULL(CASE  WHEN ISNULL(PackSize,0) > 0 AND CONVERT(INT, PackSize) > 0  THEN CONVERT(VARCHAR(10), CONVERT(INT, Qty) / NULLIF(CONVERT(INT, PackSize),0))   + ' ' + ISNULL(PkUName,'')   + ' '" +
  " + CONVERT(VARCHAR(10), CONVERT(INT, Qty) % NULLIF(CONVERT(INT, PackSize),0))   + ' ' + ISNULL(UName,'')   ELSE ''   END,'') AS pk,";
@@ -652,32 +715,28 @@ namespace ExMPosApi.Controllers
             Stro = Stro + "(FSPrice1 * Qty) As fsp1,(FSPrice2 * Qty) As fsp2,(FSPrice3 * Qty) As fsp3,(FSPrice4 * Qty) As fsp4,";
             Stro = Stro + "(PkSale1 * Qty) As pksp1,(PkSale2 * Qty) As pksp2,(PkSale3 * Qty) As pksp3,(PkSale4  * Qty) As pksp4,";
             Stro = Stro + "(FPkSale1 * Qty) As fpksp1,(FPkSale2 * Qty) As fpksp2,(FPkSale3 * Qty) As fpksp3,(FPkSale4  * Qty) As fpksp4," + d;
-            string sq = "Select " + Stro + "ROW_NUMBER() OVER(ORDER BY S.Barcode ASC) AS Row,StockName,(Qty) As Qt,Store,Barcode from TblStock As S " + qy;
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
+            string sq = "Select " + Stro + "ROW_NUMBER() OVER(ORDER BY S.Barcode ASC) AS Row,StockName,(Qty) As Qt,Store,Barcode from TblStock As S " + Sq + Sq2;
+            //return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
+            cmd.CommandText = sq;
+            using SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
         }
 
         [HttpPost("[action]/{db}")]
         public IActionResult RptPurchase78(string db, [FromBody] JsonElement data)
         {
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
-
             string rkey = data.GetProperty("rkey").GetString();
-            string dt = data.GetProperty("dt").GetString();
-            string qy = data.GetProperty("qy").GetString();
-
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //string dt_format = dt.Replace("^", "/");
-
+            //string dt = data.GetProperty("dt").GetString();
+            //string qy = data.GetProperty("qy").GetString();
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
 
-            //SqlDataAdapter da;
-            //DataSet ds = new DataSet();
-            //New Adding
-            //and rKey = 'mPosReg9' and Store = N'Main Store' and S.Ch_sup = N'ရှန်းရှန်း'
+            using SqlCommand cmd = new SqlCommand();
+            cmd.Connection = con;
+            var (dt_t, qy) = BuildPurchaseFilter(data, cmd, rkey);
+
             string edQry = qy;
             if (qy.Contains("and S.Ch_sup = N"))
             {
@@ -698,32 +757,35 @@ namespace ExMPosApi.Controllers
             }
             string n_ = "(CASE WHEN ISNULL(Ch_sup,'') = '' THEN (Select Top(1) D1.SName from TblSProfile As D1 where D1.AID = S.SID and rKey = '" + rkey + "') ELSE Ch_sup END) As Ch_sup";
             string sq = "Select  ROW_NUMBER() OVER(ORDER BY S.AID ASC) AS Row,Barcode,StockName,Store,IDate,VNo,Qty,Price,FPrice,(Qty * Price) as Total,";
-            sq = sq + "(Qty * ISNULL(FPrice,0)) as FTotal,Catg,UName,Remark,CrRate," + n_ + " from TblPurchase As S " + dt + edQry + " and Qty <> 0 Order by AID ASC";
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
-            //da = new SqlDataAdapter(sq, conn_hr);
-            //da.Fill(ds, "E");
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
+            sq = sq + "(Qty * ISNULL(FPrice,0)) as FTotal,Catg,UName,Remark,CrRate," + n_ + " from TblPurchase As S " + dt_t + edQry + " and Qty <> 0 Order by AID ASC";
+            //return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
+            cmd.CommandText = sq;
+            using SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
         }
 
 
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale_BSelItm(string db, [FromBody] JsonElement data)
         {
-            string dt = data.GetProperty("dt").GetString();
-            string qy = data.GetProperty("qy").GetString();
+            string RegKey = data.GetProperty("RegKey").GetString();
+            string Store = data.GetProperty("Store").GetString();
+            string Sorting = data.GetProperty("Sorting").GetString();
+            string txtSDate = data.GetProperty("txtSDate").GetString();
+            string txtEDate = data.GetProperty("txtEDate").GetString();
 
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
 
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //string newQy = dt.Replace("^", "/");
-            //SqlDataAdapter da;
-            //DataSet ds = new DataSet();
+            string dt = " Where rKey = '" + RegKey + "'  and IDate BETWEEN '" + txtSDate + "' AND '" + txtEDate + "'";
+            if(Store !="") dt += "  And Store = N'" + Store   + "'";
+            //'ReportSell_BSelItm(" where IDate BETWEEN '" & txtSDate.Text & "' AND '" & txtEDate.Text & "'", Sq_spl, "Qty DESC")
 
             string sq = "Select ROW_NUMBER() OVER(ORDER BY Sum(Qty) ASC) AS Row,Max(Barcode) As Barcode,Store,Max(StockName) As StockName,";
             sq = sq + "Max(Catg) As Catg,Max(UName) As UName,Sum(Qty) As Qty,Sum((Price - Discount) *  (Qty)) as Amt  From TblSale ";
-            sq = sq + dt + qy + " And (Barcode Is Not NULL) And (Barcode <> '') and Qty <> 0  Group By Barcode,Store";
+            sq = sq + dt  + " And (Barcode Is Not NULL) And (Barcode <> '') and Qty <> 0  Group By Barcode,Store";
 
             return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
             //da = new SqlDataAdapter(sq, conn_hr);
@@ -731,35 +793,26 @@ namespace ExMPosApi.Controllers
             //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{dt}/{qy}/{St_ProfitSys}")]
-        //[HttpGet]
-        //public IActionResult RptSaleV13(string SrvName, string SrvPwd, string dbName, string rkey, string dt, string qy, string St_ProfitSys)
         [HttpPost("[action]/{db}")]
         public IActionResult RptSaleV13(string db, [FromBody] JsonElement data)
         {
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
-            string dt = data.GetProperty("dt").GetString();
+
+            //string dt = data.GetProperty("dt").GetString();
             string rkey = data.GetProperty("rkey").GetString();
-            string qy = data.GetProperty("qy").GetString();
+            //string qy = data.GetProperty("qy").GetString();
             string St_ProfitSys = data.GetProperty("St_ProfitSys").GetString();
 
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //q_ = q_.Replace("«", "%");
-            //string newQy = dt.Replace("^", "/");
-
-            //SqlDataAdapter da;
-            //DataSet ds = new DataSet();
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
+
+            using SqlCommand cmd = new SqlCommand();
+            cmd.Connection = con;
+            var (dt_t, qy) = BuildSaleFilter(data, cmd, rkey);
 
             string edQry = qy;
             if (qy.Contains("and S.ChCustomer = N"))
             {
                 int position = qy.IndexOf("and S.ChCustomer");
-                //string part = text.Substring(0, 5); " and rKey = 'mPosReg7044' and Store = N'Main Store' and ChCustomer = N'ကိုစိုး'"
                 if (position > 0)
                 {
                     string part = qy.Substring(position);
@@ -768,17 +821,7 @@ namespace ExMPosApi.Controllers
                     if (p2 > 0)
                     {
                         string g2 = part.Substring(p2);
-                        //if (g2.Contains(",%"))
-                        //{
-                        //Dim str As String = "N'ဒေါ်ပပ'"
-                        //str = str.Substring(0, str.Length - 1) & "%'"
-
-                        //string g3 = g2.Substring(0, g2.Length - 1) + "%'";
-                        //edQry = prv_qry + "and  S.ChCustomer like " + g3 + "";
-
                         edQry = prv_qry + "AND LEFT(S.ChCustomer, CHARINDEX(',', S.ChCustomer + ',') -1) = " + g2;
-                        //edQry = prv_qry + "and (ChCustomer like " + g2 + "  or  ChCustomer = " + g3 + ")";
-                        //}
                     }
                 }
             }
@@ -792,32 +835,33 @@ namespace ExMPosApi.Controllers
 
             string sq = "Select " + SupName + "ROW_NUMBER() OVER(ORDER BY S.AID ASC) AS Row,Barcode,StockName,Store,IDate,VNo,Qty," +
                 "ROUND(Price,2) As Price,ROUND((Qty * (Price - Discount)),2) as Total,ROUND((Qty * ISNULL(Discount,0)),2) as DisTotal," +
-                "Catg,UName,SaleType,ISNULL(SPName,'') as SPName," + n_ + " from TblSale As S " + dt + //ISNULL(ChCustomer,'') As ChCustomer,
+                "Catg,UName,SaleType,ISNULL(SPName,'') as SPName," + n_ + " from TblSale As S " + dt_t +  
                 edQry + " and Qty <> 0 Order By AID ASC";
-            //da = new SqlDataAdapter(sq, conn_hr);
-            //da.Fill(ds, "E");
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
+
+            cmd.CommandText = sq;
+            using SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
+            //return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(sq, con)));
+
         }
 
-        //[Route("[action]/{SrvName}/{SrvPwd}/{dbName}/{rkey}/{dt}/{qy}")]
-        //[HttpGet]
-        //public IActionResult RptSale3V72(string SrvName, string SrvPwd, string dbName, string rkey, string dt, string qy)
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale3V72(string db, [FromBody] JsonElement data)
         {
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
+
             string rkey = data.GetProperty("rkey").GetString();
-            string dt = data.GetProperty("dt").GetString();
-            string qy = data.GetProperty("qy").GetString();
+            //string dt = data.GetProperty("dt").GetString();
+            //string qy = data.GetProperty("qy").GetString();
 
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //string newQy = dt.Replace("^", "/");
+            string conStr = GlobalClass.GetSqlConnectionString(db);
+            using SqlConnection con = new SqlConnection(conStr);
 
-            //New Adding
+            using SqlCommand cmd = new SqlCommand();
+            cmd.Connection = con;
+            var (dt_t, qy) = BuildSaleFilter(data, cmd, rkey);
+
             string edQry = qy;
             if (qy.Contains("and S.ChCustomer = N"))
             {
@@ -835,73 +879,75 @@ namespace ExMPosApi.Controllers
                     }
                 }
             }
-            //End Adding
-            string conStr = GlobalClass.GetSqlConnectionString(db);
-            using SqlConnection con = new SqlConnection(conStr);
 
-            //string A1 = "(Select Top(1) D.IDate from TblSale As D where D.VNo = S.VNo) As IDate,";
-            //string A2 = "(Select Top(1) D.Store from TblSale As D where D.VNo = S.VNo) As Store,";
-            //string A3 = "ISNULL((Select Top(1) D.ChCustomer from TblSale As D where D.VNo = S.VNo),'') As CName,";
-            //string A4 = "ISNULL((Select Top(1) D.SPName from TblSale As D where D.VNo = S.VNo),'') As SPName,";
-            //string sq = "Select " + A1 + A2 + A3 + A4 + "ROW_NUMBER() OVER(ORDER BY Max(AID) ASC) AS Row,VNo,Sum(Qty) As Qty,ROUND(SUM((Qty * (Price - Discount))),2) as Total,";
-            //sq = sq + "ROUND(SUM((Qty * ISNULL(Discount,0))),2) as DisTotal from TblSale As S " + newQy + edQry + " and Qty <> 0 Group By VNo  Order by Max(AID) ASC";
-
-            //New 
             string qry = "SELECT  ROW_NUMBER() OVER(ORDER BY AID ASC) AS Row,VNo,IDate,Store,CName,SPName,Qty,Total,DisTotal" +
 " FROM (SELECT  MAX(AID) AS AID,VNo,MIN(IDate) AS IDate,MAX(Store) AS Store,MAX(ISNULL(ChCustomer, '')) AS CName," +
 "MAX(ISNULL(SPName, '')) AS SPName,SUM(Qty) AS Qty,ROUND(SUM(Qty * (Price - Discount)),2) AS Total," +
-"ROUND(SUM(Qty * ISNULL(Discount,0)),2) AS DisTotal   FROM TblSale AS S  " + dt + edQry + "  AND Qty <> 0  GROUP BY VNo) T ORDER BY AID ASC;";
+"ROUND(SUM(Qty * ISNULL(Discount,0)),2) AS DisTotal   FROM TblSale AS S  " + dt_t + edQry + "  AND Qty <> 0  GROUP BY VNo) T ORDER BY AID ASC;";
             //End
-
-            //da = new SqlDataAdapter(qry, conn_hr);
-            //da.Fill(ds, "E");
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
+            cmd.CommandText = qry;
+            using SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
+            //return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(qry, con)));
         }
 
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale4V2026(string db, [FromBody] JsonElement data)
         {
-            //string Srv = GlobalClass.UnHideKey(SrvName).Replace("£", "/");
-            //string Pwd = GlobalClass.UnHideKey(SrvPwd).Replace("£", "/");
-            //string db = GlobalClass.UnHideKey(dbName).Replace("£", "/");
-            string rkey = data.GetProperty("rkey").GetString();
-            string dt = data.GetProperty("dt").GetString();
-            string qy = data.GetProperty("qy").GetString();
 
-            //string q_ = qy.Replace("^", "/");
-            //q_ = q_.Replace("§", "+");
-            //string newQy = dt.Replace("^", "/");
+            string rkey = data.GetProperty("rkey").GetString();
+            //string dt = data.GetProperty("dt").GetString();
+            //string qy = data.GetProperty("qy").GetString();
+
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
+
+            using SqlCommand cmd = new SqlCommand();
+            cmd.Connection = con;
+            var (dt_f, v1) = BuildSaleFilter(data, cmd, rkey);
 
             string n_ = "SELECT  ISNULL(C.CName,'') AS CName, S.Counter,S.Cashier,ROW_NUMBER() OVER(ORDER BY S.AID ASC) AS Row," +
                 "S.Barcode, S.StockName,S.Store,CONVERT(varchar(10), S.IDate, 103) AS IDate,S.VNo,S.Qty,ROUND(S.Price,2) AS Price," +
                 "ROUND((S.Qty * (S.Price - S.Discount)),2) AS Total,ROUND((S.Qty * ISNULL(S.Discount,0)),2) AS DisTotal,S.Catg, S.UName," +
                 "S.SaleType,ISNULL(S.ChCustomer,'') AS ChCustomer,ISNULL(SPName,'') As SPName FROM TblSale AS S LEFT JOIN TblCProfile AS C  ON C.AID = S.CID " +
-                "AND C.rKey = S.rKey " + dt + qy + " and Qty <> 0 Order By S.AID ASC";
-            //"WHERE   S.rKey = @rKey AND S.Qty <> 0 ORDER BY    S.AID ASC; " +
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(n_, con)));
-            //da = new SqlDataAdapter(n_, conn_hr);
-            //da.Fill(ds, "E");
-            //return Ok(DataTableToJSONWithJSONNet(ds.Tables["E"]));
+                "AND C.rKey = S.rKey " + dt_f + v1 + " and Qty <> 0 Order By S.AID ASC";
+
+            cmd.CommandText = n_;
+            using SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
+            //return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(n_, con)));
+
         }
           
         [HttpPost("[action]/{db}")]
         public IActionResult RptSale5v2026(string db, [FromBody] JsonElement data)
         {
             string rkey = data.GetProperty("rkey").GetString();
-            string dt = data.GetProperty("dt").GetString();
-            string qy = data.GetProperty("qy").GetString();
+            //string dt = data.GetProperty("dt").GetString();
+            //string qy = data.GetProperty("qy").GetString();
             string conStr = GlobalClass.GetSqlConnectionString(db);
             using SqlConnection con = new SqlConnection(conStr);
 
+            using SqlCommand cmd = new SqlCommand();
+            cmd.Connection = con;
+            var (dt_f, v1) = BuildSaleFilter(data, cmd, rkey);
+
             string n_ = "SELECT  ISNULL(ST.Catg, 'Services') AS Cg, ISNULL(ST.StockName, 'Services') AS SName, ISNULL(ST.Qty, 0) AS SQty,ROW_NUMBER() OVER(ORDER BY S.Barcode ASC) AS Row," +
 "S.Barcode,S.Store,SUM(S.Qty) AS Qty,ROUND(SUM(S.Qty * (S.Price - S.Discount)),2) AS Total,ROUND(SUM(S.Qty * ISNULL(S.Discount,0)),2) AS DisTotal  " +
-" FROM TblSale AS S LEFT JOIN TblStock AS ST ON ST.Barcode = S.Barcode   AND ST.Store   = S.Store  AND ST.rKey  = S.rKey " + dt + qy +
+" FROM TblSale AS S LEFT JOIN TblStock AS ST ON ST.Barcode = S.Barcode   AND ST.Store   = S.Store  AND ST.rKey  = S.rKey " + dt_f + v1 +
 " GROUP BY S.Barcode,S.Store,S.rKey,ST.Catg,ST.StockName,ST.Qty ORDER BY  S.Barcode ASC;";
 
-            return Ok(GlobalClass.DataTableToJSONWithJSONNet(GlobalClass.ExecuteQueryDataTable(n_, con)));
+            cmd.CommandText = n_;
+            using SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+
+            return Ok(GlobalClass.DataTableToJSONWithJSONNet(dt));
         }
 
         [HttpPost("[action]/{db}")]
@@ -1737,8 +1783,257 @@ namespace ExMPosApi.Controllers
             R["Amt"] = amt;
             R["Store"] = store;
             return R;
-        }    
+        }
+        public static (string Sq, string Sq2) BuildStockFilter(    JsonElement data, SqlCommand cmd, string RegKey)
+        {
+            string Get(string name) =>
+                data.GetProperty(name).GetString() ?? "";
 
+            string store = Get("Store");
+            string doType = Get("DoType");
+            string search = Get("Search");
+            bool rmQty = data.GetProperty("RmQty").GetBoolean();
+
+            string Sq = " WHERE rKey = @RegKey";
+            string Sq2 = "";
+
+            cmd.Parameters.AddWithValue("@RegKey", RegKey);
+
+            if (store != "")
+            {
+                Sq += " AND Store = @Store";
+                cmd.Parameters.AddWithValue("@Store", store);
+            }
+
+            if (rmQty)
+            {
+                Sq += " AND Qty > 0";
+            }
+
+            string column = "";
+
+            switch (doType)
+            {
+                case "Barcode":
+                    column = "Barcode";
+                    break;
+
+                case "အမည်":
+                    column = "StockName";
+                    break;
+
+                case "အမျိုးအစား":
+                    column = "Catg";
+                    break;
+
+                case "အနည်းဆုံးလက်ကျန်အောက်":
+                    Sq += " AND (ISNULL(Qty, 0) <= ISNULL(Reorder, 0))";
+                    break;
+
+                case "အများဆုံးလက်ကျန်":
+                    Sq2 = " ORDER BY Qty DESC";
+                    break;
+
+                case "အနည်းဆုံးလက်ကျန်":
+                    Sq2 = " ORDER BY Qty ASC";
+                    break;
+
+                case "လက်ကျန်မရှိသောစာရင်း":
+                    Sq += " AND Qty <= 0";
+                    Sq2 = " ORDER BY Qty ASC";
+                    break;
+
+                case "Discount %":
+                    Sq += " AND (D1 > 0 OR D2 > 0 OR D3 > 0 OR D4 > 0)";
+                    break;
+            }
+
+            if (column != "" && search != "")
+            {
+                Sq += " AND " + column + " = @Search";
+                cmd.Parameters.AddWithValue("@Search", search);
+            }
+
+            return (Sq, Sq2);
+        }
+        public static (string dt_f, string v1) BuildPurchaseFilter( JsonElement data, SqlCommand cmd, string RegKey)
+        {
+            string Get(string name) =>
+                data.GetProperty(name).GetString() ?? "";
+
+            string store = Get("Store");
+            string doType = Get("DoType");
+            string search = Get("Search");
+
+            DateTime startDate = DateTime.ParseExact(
+                Get("StartDate"), "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture);
+
+            DateTime endDate = DateTime.ParseExact(
+                Get("EndDate"), "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture);
+
+            if (endDate < startDate)
+                throw new ArgumentException("Invalid date range.");
+
+            string dt_f = " WHERE S.IDate >= @StartDate " +
+                          "AND S.IDate < DATEADD(DAY,1,@EndDate)";
+
+            cmd.Parameters.Add("@StartDate", SqlDbType.Date).Value = startDate;
+            cmd.Parameters.Add("@EndDate", SqlDbType.Date).Value = endDate;
+
+            string v1 = " AND S.rKey = @RegKey";
+
+            cmd.Parameters.AddWithValue("@RegKey", RegKey);
+
+            if (store != "")
+            {
+                v1 += " AND S.Store = @Store";
+                cmd.Parameters.AddWithValue("@Store", store);
+            }
+
+            string column = "";
+
+            switch (doType)
+            {
+                case "Barcode":
+                    column = "S.Barcode";
+                    break;
+
+                case "အမည်":
+                    column = "S.StockName";
+                    break;
+
+                case "အမျိုးအစား":
+                    column = "S.Catg";
+                    break;
+
+                case "ဘောက်ချာနံပါတ်":
+                    column = "S.VNo";
+                    break;
+
+                case "ကုန်သွင်းသူအမည်":
+                    column = "S.Ch_sup";
+                    break;
+
+                case "လက်ငင်းအဝယ်":
+                    v1 += " AND (S.SID = 0 OR S.SID IS NULL)";
+                    column = "S.Ch_sup";
+                    break;
+
+                case "အကြွေးအဝယ်":
+                    v1 += " AND S.SID > 0";
+                    column = "S.Ch_sup";
+                    break;
+
+                case "အားလုံးရှာရန်":
+                    break;
+            }
+
+            if (column != "" && search != "")
+            {
+                v1 += " AND " + column + " = @Search";
+                cmd.Parameters.AddWithValue("@Search", search);
+            }
+
+            return (dt_f, v1);
+        }
+        public static (string dt_f, string v1) BuildSaleFilter(   JsonElement data, SqlCommand cmd, string RegKey)
+        {
+            string Get(string name) => data.GetProperty(name).GetString() ?? "";
+
+            string store = Get("Store");
+            string doType = Get("DoType");
+            string search = Get("Search");
+
+            DateTime startDate = DateTime.ParseExact(Get("StartDate"), "yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+            DateTime endDate = DateTime.ParseExact(Get("EndDate"), "yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+
+            if (endDate < startDate)
+                throw new ArgumentException("Invalid date range.");
+
+            string dt_f = " WHERE S.IDate >= @StartDate " + "AND S.IDate < DATEADD(DAY,1,@EndDate)";
+
+            cmd.Parameters.Add("@StartDate", SqlDbType.Date).Value = startDate;
+            cmd.Parameters.Add("@EndDate", SqlDbType.Date).Value = endDate;
+            string v1 = " AND S.rKey = @RegKey";
+
+            cmd.Parameters.AddWithValue("@RegKey", RegKey);
+
+            if (store != "")
+            {
+                v1 += " AND S.Store = @Store";
+                cmd.Parameters.AddWithValue("@Store", store);
+            }
+
+            string column = "";
+
+            switch (doType)
+            {
+                case "Barcode":
+                    column = "S.Barcode";
+                    break;
+
+                case "အမည်":
+                    column = "S.StockName";
+                    break;
+
+                case "အမျိုးအစား":
+                    column = "S.Catg";
+                    break;
+
+                case "ဘောက်ချာနံပါတ်":
+                    column = "S.VNo";
+                    break;
+
+                case "ဝယ်သူအမည်":
+                    column = "LEFT(S.ChCustomer, CHARINDEX(',', S.ChCustomer + ',') - 1)";
+                    break;
+
+                case "အရောင်းဝန်ထမ်း":
+                    column = "S.SPName";
+                    break;
+
+                case "ကောင်တာ":
+                    column = "S.Counter";
+                    break;
+
+                case "အသုံးပြုသူအမည်":
+                    column = "S.Cashier";
+                    break;
+
+                case "မြို့အမည်":
+                    column = "S.Town";
+                    break;
+
+                case "လက်လီ":
+                case "လက်ကား ၁":
+                case "လက်ကား ၂":
+                case "လက်ကား ၃":
+                case "လက်ဆောင်":
+                    column = "S.SaleType";
+                    search = doType;
+                    break;
+
+                case "လက်ငင်းအရောင်း":
+                    v1 += " AND (S.CID = 0 OR S.CID IS NULL)";
+                    column = "S.ChCustomer";
+                    break;
+
+                case "အကြွေးအရောင်း":
+                    v1 += " AND S.CID > 0";
+                    column = "S.ChCustomer";
+                    break;
+            }
+
+            if (column != "" && search != "")
+            {
+                v1 += " AND " + column + " = @Search";
+                cmd.Parameters.AddWithValue("@Search", search);
+            }
+
+            return (dt_f, v1);
+        }
 
     }
     public class RtnQtyRequest_update
